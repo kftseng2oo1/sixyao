@@ -228,13 +228,66 @@ tr.yong td{background:var(--soft)}
 <h2>論斷</h2>
 <label for="note" class="vh" style="position:absolute;left:-9999px">論斷內容</label>
 <textarea id="note" rows="5" placeholder="寫下用神、旺衰、動變與斷語…"></textarea>
+<style>
+.fb{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.fb h3{font-size:16px;margin:0 0 6px}
+.res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.res button{font-size:14px;padding:0 4px}
+.res button[aria-pressed=true]{color:#fff;border-color:transparent}
+.res button[data-r=hit][aria-pressed=true]{background:var(--jade)}
+.res button[data-r=part][aria-pressed=true]{background:#b8862b}
+.res button[data-r=miss][aria-pressed=true]{background:var(--red)}
+.res button[data-r=""][aria-pressed=true]{background:var(--mute)}
+input[type=date],input[type=search]{width:100%;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+</style>
+<div class="fb">
+<h3>應驗回填</h3>
+<div class="res" id="res">
+<button type="button" data-r="hit" aria-pressed="false">準</button>
+<button type="button" data-r="part" aria-pressed="false">部分應驗</button>
+<button type="button" data-r="miss" aria-pressed="false">不準</button>
+<button type="button" data-r="" aria-pressed="true">未定</button>
+</div>
+<div class="grid2" style="margin-top:8px">
+<div><label for="oDate">應驗日期</label><input type="date" id="oDate"></div>
+<div><label for="oDay">應期干支</label><input type="text" id="oDay" readonly placeholder="選日期後自動帶出"></div>
+</div>
+<label for="oNote" style="margin-top:8px">實際結果</label>
+<textarea id="oNote" rows="3" placeholder="事情後來怎麼發展？哪個判斷對、哪個錯？"></textarea>
+</div>
 <div class="row">
 <button id="save" class="pri" type="button">儲存記錄</button>
 <button id="copy" type="button">複製卦文</button>
 <button id="sheet" type="button">卦單圖片</button>
 </div>
 <div id="msg"></div>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
+.stats div{background:var(--bg);border-radius:10px;padding:6px 2px}
+.stats b{display:block;font-size:24px;font-weight:900;line-height:1.2}
+.stats small{font-size:13px;color:var(--mute)}
+.cbar{display:grid;grid-template-columns:4.5em minmax(0,1fr) auto;white-space:nowrap;gap:8px;align-items:center;font-size:14px;margin-top:6px}
+.cbar .tr{height:12px;background:var(--bg);border-radius:6px;overflow:hidden;display:flex}
+.cbar .tr i{display:block;height:100%}
+.rb{display:inline-block;font-size:12px;border-radius:10px;padding:0 8px;color:#fff;margin-inline-start:4px;vertical-align:1px}
+.rb.hit{background:var(--jade)}.rb.part{background:#b8862b}.rb.miss{background:var(--red)}
+</style>
+<section>
+<h2>斷卦記錄</h2>
+<div class="stats" id="stats"></div>
+<div id="cstats"></div>
+<div class="grid2" style="margin-top:12px">
+<div><label for="hq">搜尋</label><input type="search" id="hq" placeholder="問事、卦名、姓名"></div>
+<div><label for="hf">篩選</label><select id="hf"><option value="all">全部</option><option value="hit">準</option><option value="part">部分應驗</option><option value="miss">不準</option><option value="none">未回填</option></select></div>
+</div>
 <ul class="hist" id="hist"></ul>
+<div class="row">
+<button id="exp" type="button">匯出備份</button>
+<label class="chk" style="margin:0"><span style="display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:var(--card);cursor:pointer">匯入備份</span><input type="file" id="imp" accept=".json,application/json" style="position:absolute;left:-9999px"></label>
+</div>
+<p class="tip">記錄存在這台裝置的瀏覽器裡。換手機或清除瀏覽資料前，請先匯出備份；匯入時會與現有記錄合併，相同的卦不會重複。</p>
 </section>
 </div>
 
@@ -623,7 +676,7 @@ function render(){
   $('pan').innerHTML=h;
 }
 $('lines').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;vals[+t.dataset.i]=+t.dataset.v;render()});
-$('clr').addEventListener('click',()=>{vals=[0,0,0,0,0,0];aiMsgs=[];drawAI();$('coins').textContent='';render()});
+$('clr').addEventListener('click',()=>{vals=[0,0,0,0,0,0];aiMsgs=[];drawAI();newRec();$('coins').textContent='';render()});
 $('now').addEventListener('click',setNow);
 $('cat').innerHTML=CATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
 function catUI(){$('gWrap').hidden=$('cat').value!=='marriage';$('cWrap').hidden=$('cat').value!=='custom'}
@@ -643,6 +696,7 @@ function text(noNote){
   A.lines.forEach(([a,b])=>L.push(a+'：'+b));A.hints.forEach(x=>L.push('・'+x));
   L.push('',`【神煞】${r.SS.map(([n,b])=>n+b).join('　')}　卦身${r.guaShen}`);
   L.push('','【經文】'+last.J.rule);last.J.items.forEach(([a,b])=>L.push(a+'：'+b));
+  if(!noNote&&result)L.push('',`【應驗】${RES[result]}${$('oDate').value?'　'+$('oDate').value+'（'+$('oDay').value+'）':''}${$('oNote').value.trim()?'\n'+$('oNote').value.trim():''}`);
   if(!noNote&&$('note').value.trim())L.push('','論斷：'+$('note').value.trim());
   return L.join('\n');
 }
@@ -653,21 +707,76 @@ $('copy').addEventListener('click',async()=>{
   catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');say('已複製卦文')}catch(_){say('複製失敗')}a.remove()}
 });
 const KEY='liuyao-records';
+const RES={hit:'準',part:'部分應驗',miss:'不準'};
+let curId=null,result='';
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
 function store(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}}
-function drawHist(){
-  const a=load();
-  $('hist').innerHTML=a.map((x,k)=>`<li><div>${esc(x.full)}${x.q?'・'+esc(x.q):''}<small>${esc(x.dt.replace('T',' '))}${x.nm?'・'+esc(x.nm):''}</small></div><button type="button" data-o="${k}">開啟</button><button type="button" data-d="${k}">刪除</button></li>`).join('');
+function setRes(r){result=r;$('res').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r))}
+$('res').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setRes(b.dataset.r)});
+function oDayCalc(){
+  const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec($('oDate').value);if(!m){$('oDay').value='';return}
+  const g=ganzhi(+m[1],+m[2],+m[3],12,0,false);$('oDay').value=`${g.month}月 ${g.day}日`;
 }
+$('oDate').addEventListener('input',oDayCalc);
+function stats(a){
+  const done=a.filter(x=>x.res),n=k=>done.filter(x=>x.res===k).length;
+  const rate=done.length?Math.round((n('hit')+n('part')*0.5)/done.length*100):null;
+  $('stats').innerHTML=[[a.length,'總卦數'],[done.length,'已回填'],[n('hit'),'準'],[rate===null?'–':rate+'%','準確率']].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('');
+  const by={};done.forEach(x=>{const c=(CATS.find(k=>k[0]===x.cat)||CATS[0])[1].replace(/（.*/,'').split('・')[0];(by[c]=by[c]||{hit:0,part:0,miss:0})[x.res]++});
+  $('cstats').innerHTML=Object.entries(by).map(([c,v])=>{const t=v.hit+v.part+v.miss,pc=k=>v[k]/t*100;
+    return `<div class="cbar"><span>${esc(c)}</span><span class="tr"><i style="width:${pc('hit')}%;background:var(--jade)"></i><i style="width:${pc('part')}%;background:#b8862b"></i><i style="width:${pc('miss')}%;background:var(--red)"></i></span><span>${Math.round((v.hit+v.part*0.5)/t*100)}%・${t}卦</span></div>`}).join('')
+    +(done.length?'<p class="tip">準確率：準算 1、部分應驗算 0.5。綠＝準、黃＝部分、紅＝不準。</p>':'');
+}
+function drawHist(){
+  const a=load();stats(a);
+  const q=$('hq').value.trim(),f=$('hf').value;
+  const list=a.filter(x=>(f==='all'||(f==='none'?!x.res:x.res===f))&&(!q||[x.q,x.full,x.nm,x.note,x.oNote].join(' ').includes(q)));
+  $('hist').innerHTML=list.map(x=>`<li><div>${esc(x.full)}${x.q?'・'+esc(x.q):''}${x.res?`<span class="rb ${x.res}">${RES[x.res]}</span>`:''}<small>${esc(String(x.dt).replace('T',' '))}${x.nm?'・'+esc(x.nm):''}${x.oDate?'・應於 '+esc(x.oDate):''}</small></div><button type="button" data-o="${x.at}">開啟</button><button type="button" data-d="${x.at}">刪除</button></li>`).join('')
+    ||'<li><div class="empty">沒有符合的記錄</div></li>';
+}
+$('hq').addEventListener('input',drawHist);$('hf').addEventListener('change',drawHist);
+function curRec(){return {nm:$('nm').value,q:$('q').value,dt:$('dt').value,zi:$('zi').checked,ai:aiMsgs,cat:$('cat').value,gen:$('gen').value,cq:$('cq').value,
+  vals:[...vals],note:$('note').value,res:result,oDate:$('oDate').value,oNote:$('oNote').value,full:last.r.ben.full+(last.r.bian?'之'+last.r.bian.full:'')}}
 $('save').addEventListener('click',()=>{
   if(!last){say('請先排好卦');return}
-  const a=load();a.unshift({nm:$('nm').value,q:$('q').value,dt:$('dt').value,zi:$('zi').checked,ai:aiMsgs,cat:$('cat').value,gen:$('gen').value,cq:$('cq').value,vals:[...vals],note:$('note').value,full:last.r.ben.full+(last.r.bian?'之'+last.r.bian.full:''),at:Date.now()});
-  say(store(a.slice(0,200))?'已儲存':'此瀏覽器無法儲存');drawHist();
+  const a=load(),i=curId?a.findIndex(x=>x.at===curId):-1;
+  if(i>=0){a[i]=Object.assign(a[i],curRec(),{upd:Date.now()})}
+  else{curId=Date.now();a.unshift(Object.assign(curRec(),{at:curId}))}
+  say(store(a.slice(0,500))?(i>=0?'已更新這一卦':'已儲存'):'此瀏覽器無法儲存');drawHist();
 });
+function openRec(x){
+  curId=x.at;$('nm').value=x.nm||'';$('q').value=x.q||'';$('dt').value=x.dt;$('zi').checked=x.zi!==false;$('note').value=x.note||'';
+  $('cat').value=x.cat||'self';$('gen').value=x.gen||'m';$('cq').value=x.cq||'妻財';catUI();aiMsgs=x.ai||[];drawAI();
+  setRes(x.res||'');$('oDate').value=x.oDate||'';$('oNote').value=x.oNote||'';oDayCalc();
+  vals=[...x.vals];render();scrollTo({top:0,behavior:'smooth'});
+}
+function newRec(){curId=null;setRes('');$('oDate').value='';$('oNote').value='';$('oDay').value=''}
 $('hist').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;const a=load();
-  if(t.dataset.o!==undefined){const x=a[+t.dataset.o];$('nm').value=x.nm;$('q').value=x.q;$('dt').value=x.dt;$('zi').checked=x.zi;$('note').value=x.note;$('cat').value=x.cat||'self';$('gen').value=x.gen||'m';$('cq').value=x.cq||'妻財';catUI();aiMsgs=x.ai||[];drawAI();vals=[...x.vals];render();scrollTo({top:0,behavior:'smooth'})}
-  else{a.splice(+t.dataset.d,1);store(a);drawHist()}
+  if(t.dataset.o){const x=a.find(r=>r.at===+t.dataset.o);if(x)openRec(x);return}
+  if(t.dataset.d){
+    if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='確定刪除';setTimeout(()=>{if(t.isConnected){t.dataset.sure='';t.textContent='刪除'}},3000);return}
+    const id=+t.dataset.d;store(a.filter(r=>r.at!==id));if(curId===id)newRec();drawHist();
+  }
+});
+$('exp').addEventListener('click',async()=>{
+  const a=load();if(!a.length){say('還沒有記錄');return}
+  const d=new Date(),name=`sixyao-backup-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;
+  const blob=new Blob([JSON.stringify({app:'sixyao',v:1,exportedAt:d.toISOString(),records:a},null,1)],{type:'application/json'});
+  const file=new File([blob],name,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'六爻排盤備份'});return}}catch(e){if(e.name==='AbortError')return}
+  const u=URL.createObjectURL(blob),el=document.createElement('a');el.href=u;el.download=name;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+  say(`已匯出 ${a.length} 卦`);
+});
+$('imp').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const j=JSON.parse(await f.text()),inc=Array.isArray(j)?j:j.records;
+    if(!Array.isArray(inc))throw new Error('格式不符');
+    const a=load(),ids=new Set(a.map(x=>x.at));let n=0;
+    for(const x of inc){if(x&&Array.isArray(x.vals)&&x.vals.length===6&&x.dt&&x.at&&!ids.has(x.at)){a.push(x);ids.add(x.at);n++}}
+    a.sort((x,y)=>y.at-x.at);store(a);drawHist();say(`已匯入 ${n} 卦${inc.length-n?`，略過 ${inc.length-n} 筆重複或無效`:''}`);
+  }catch(err){say('匯入失敗：'+err.message)}
 });
 
 /* ===== 起卦方式分頁 ===== */
@@ -681,7 +790,7 @@ const XN={'111':1,'110':2,'101':3,'100':4,'011':5,'010':6,'001':7,'000':8};
 const mod=(n,m)=>((n%m)+m)%m||m;
 function setHex(lo,up,mvIdx){ // lo/up: 三爻字串（下→上）
   const bits=lo+up;vals=bits.split('').map((b,i)=>{const y=b==='1',m=mvIdx.includes(i);return y?(m?9:7):(m?6:8)});
-  aiMsgs=[];drawAI();render();$('out').scrollIntoView({behavior:'smooth'});
+  aiMsgs=[];drawAI();newRec();render();$('out').scrollIntoView({behavior:'smooth'});
 }
 const CN='〇一二三四五六七八九十';
 const cnNum=n=>n<=10?CN[n]:n<20?'十'+CN[n-10]:CN[Math.floor(n/10)]+'十'+(n%10?CN[n%10]:'');
@@ -753,7 +862,7 @@ async function tossOne(){
 }
 $('toss1').addEventListener('click',()=>{if(!busy){if(!actx&&$('snd').checked)clink(5);tossOne()}});
 $('toss6').addEventListener('click',async()=>{
-  if(busy)return;if(!vals.includes(0)){vals=[0,0,0,0,0,0];aiMsgs=[];drawAI()}
+  if(busy)return;if(!vals.includes(0)){vals=[0,0,0,0,0,0];aiMsgs=[];drawAI();newRec()}
   if(!actx&&$('snd').checked)clink(5);
   $('toss6').disabled=$('toss1').disabled=true;
   while(await tossOne())await wait(250);
@@ -775,7 +884,7 @@ $('shake').addEventListener('click',async()=>{
       const r=await DeviceMotionEvent.requestPermission();if(r!=='granted'){$('coins').textContent='沒有取得動作感測權限，請改按「擲一爻」。';return}
     }else if(typeof DeviceMotionEvent==='undefined'){$('coins').textContent='這台裝置不支援搖一搖。';return}
   }catch(e){$('coins').textContent='無法使用動作感測，請改按「擲一爻」。';return}
-  if(!vals.includes(0)){vals=[0,0,0,0,0,0];aiMsgs=[];drawAI();render()}
+  if(!vals.includes(0)){vals=[0,0,0,0,0,0];aiMsgs=[];drawAI();newRec();render()}
   shaking=true;addEventListener('devicemotion',onMotion);$('shake').textContent='停止搖卦';
   $('coins').textContent='誠心默念所問之事，每搖一次得一爻。';
 });
@@ -948,10 +1057,10 @@ $('aiToNote').addEventListener('click',()=>{
 });
 /* 熱更新保存 */
 const hot=self.claude?.hot;
-hot?.snapshot(()=>({vals,dt:$('dt').value,nm:$('nm').value,q:$('q').value,note:$('note').value,zi:$('zi').checked,cat:$('cat').value,gen:$('gen').value,cq:$('cq').value,ai:aiMsgs}));
+hot?.snapshot(()=>({vals,dt:$('dt').value,nm:$('nm').value,q:$('q').value,note:$('note').value,zi:$('zi').checked,cat:$('cat').value,gen:$('gen').value,cq:$('cq').value,ai:aiMsgs,curId,result,oDate:$('oDate').value,oNote:$('oNote').value}));
 function boot(d){
   d=d||{};
-  if(d.dt){$('dt').value=d.dt;$('nm').value=d.nm||'';$('q').value=d.q||'';$('note').value=d.note||'';$('zi').checked=d.zi!==false;if(d.cat){$('cat').value=d.cat;$('gen').value=d.gen||'m';$('cq').value=d.cq||'妻財'}catUI();if(d.ai){aiMsgs=d.ai;drawAI()}vals=d.vals||vals;render()}else setNow();
+  if(d.dt){$('dt').value=d.dt;$('nm').value=d.nm||'';$('q').value=d.q||'';$('note').value=d.note||'';$('zi').checked=d.zi!==false;if(d.cat){$('cat').value=d.cat;$('gen').value=d.gen||'m';$('cq').value=d.cq||'妻財'}catUI();if(d.ai){aiMsgs=d.ai;drawAI()}curId=d.curId||null;setRes(d.result||'');$('oDate').value=d.oDate||'';$('oNote').value=d.oNote||'';oDayCalc();vals=d.vals||vals;render()}else setNow();
   drawHist();
 }
 hot?.ready?hot.ready(boot):boot(hot?.data);
