@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>六爻排盤</title>
+<meta name="claude:search" content="六爻納甲筮法排盤工具。輸入卜卦日期時間自動換算年月日時干支與旬空，點選或擲三枚錢定出六爻的少陽、少陰、老陽、老陰，自動排出本卦、變卦、卦宮、世應、六神、六親、卦支與伏神。白底墨字、朱紅點綴的傳統卦單風格，可存記錄與複製卦文。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="六爻排盤">
+<meta name="theme-color" content="#1b1b1f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f2,#121317);--card:light-dark(#fff,#1c1e24);--ink:light-dark(#1b1b1f,#ecebe6);--mute:light-dark(#6b6a66,#9d9b95);--line:light-dark(#d9d6cf,#33363e);--red:light-dark(#c2311c,#ff6a4d);--soft:light-dark(#fbeae6,#3a201c);--jade:light-dark(#1f6b5c,#5cc6ad)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Serif TC","Songti TC","PMingLiU",serif;overflow-x:clip;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 40px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+h2{font-size:18px;margin:0 0 10px;font-weight:900}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--ink);color:var(--bg);padding:22px 16px 18px}
+header .in{max-width:760px;margin:0 auto;display:flex;gap:14px;align-items:center}
+.seal{flex:none;width:52px;height:52px;border-radius:8px;background:var(--red);color:#fff;display:grid;place-items:center;font-size:30px;font-weight:900;line-height:1}
+header h1{margin:0;font-size:32px;line-height:1.05;font-weight:900}
+header p{margin:4px 0 0;font-size:14px;opacity:.75}
+</style>
+<header><div class="in"><div class="seal">卦</div><div><h1>六爻排盤</h1><p>納甲筮法・時間自動換干支・六神六親世應伏神一次排好</p></div></div></header>
+
+<div class="wrap">
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label{display:block;font-size:14px;color:var(--mute)}
+input[type=text],input[type=datetime-local],textarea{width:100%;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink)}
+.chk input{width:20px;height:20px}
+.gz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px;text-align:center}
+.gz div{border:1px solid var(--line);border-radius:10px;padding:6px 2px}
+.gz b{display:block;font-size:24px;font-weight:900;line-height:1.2}
+.gz small{font-size:13px;color:var(--mute)}
+.meta{margin-top:8px;font-size:14px;color:var(--mute)}
+.meta b{color:var(--red)}
+</style>
+<section>
+<h2>卜卦資料</h2>
+<div class="grid2">
+<div><label for="nm">姓名</label><input type="text" id="nm" placeholder="可留空"></div>
+<div><label for="q">問事</label><input type="text" id="q" placeholder="例：工作、考試、求財"></div>
+</div>
+<div class="row">
+<div style="flex:1 1 220px"><label for="dt">卜卦時間</label><input type="datetime-local" id="dt"></div>
+<button id="now" type="button" style="align-self:flex-end">現在</button>
+</div>
+<div class="row"><label class="chk"><input type="checkbox" id="zi" checked>23:00 子時起算次日（夜子換日）</label></div>
+<div class="gz" id="gz"></div>
+<div class="meta" id="gzMeta"></div>
+</section>
+
+<style>
+.lines{display:grid;gap:6px}
+.ln{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;align-items:center}
+.ln>span{font-weight:700;font-size:15px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.seg button{padding:0 2px;font-size:14px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.seg button i{font-style:normal;font-size:18px;font-weight:900;letter-spacing:-1px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg button.old[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.tip{font-size:13px;color:var(--mute);margin:8px 0 0}
+.coins{font-size:14px;color:var(--jade);min-height:1.5em;margin-top:6px}
+.pri{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}
+</style>
+<section>
+<h2>起卦（由初爻往上）</h2>
+<div class="lines" id="lines"></div>
+<div class="row">
+<button id="toss1" class="pri" type="button">擲一爻</button>
+<button id="toss6" type="button">一次擲六爻</button>
+<button id="clr" type="button">清除</button>
+</div>
+<div class="coins" id="coins"></div>
+<p class="tip">三枚錢：一背（單）少陽 ⚊、兩背（拆）少陰 ⚋、三背（重）老陽 ○、無背（交）老陰 ×。也可以直接點選每一爻。</p>
+</section>
+
+<style>
+#out h3{margin:0;font-size:24px;line-height:1.2;font-weight:900}
+.hx{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.hx small{font-size:14px;color:var(--mute)}
+.hx .arr{color:var(--red);font-weight:900}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.badge{font-size:13px;border:1px solid var(--red);color:var(--red);border-radius:20px;padding:1px 10px}
+table.pan{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
+.pan th{font-size:13px;color:var(--mute);font-weight:500;padding:4px 2px;border-bottom:2px solid var(--ink)}
+.pan td{padding:7px 2px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
+.pan td.l{text-align:start}
+.pan .fu{font-size:13px;color:var(--jade)}
+.pan .tg{display:block;font-size:12px;color:var(--red);line-height:1.3}
+.pan .dim{opacity:.38}
+.pan .sy{font-weight:900;color:var(--red);font-size:16px}
+.bar{display:inline-flex;gap:6px;width:52px;height:10px;vertical-align:middle}
+.bar i{flex:1;background:var(--ink);border-radius:2px}
+.bar.sm{width:36px;height:8px;gap:4px}
+.mk{display:inline-block;width:1.1em;color:var(--red);font-weight:900;font-size:15px}
+.ws{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:12px;text-align:center;font-size:14px}
+.ws div{border-radius:8px;padding:4px 0;background:var(--bg)}
+.ws div.w{background:var(--soft);color:var(--red);font-weight:700}
+.empty{color:var(--mute);font-size:15px}
+</style>
+<section id="out"><h2>卦盤</h2><div id="pan"><p class="empty">六爻都定好後，這裡會排出完整卦盤。</p></div></section>
+
+<style>
+.hist{list-style:none;margin:8px 0 0;padding:0}
+.hist li{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+.hist li div{flex:1;font-size:14px}
+.hist li small{display:block;color:var(--mute);font-size:13px}
+.hist button{min-height:40px;font-size:14px;padding:0 10px}
+#msg{font-size:14px;color:var(--jade);min-height:1.4em}
+</style>
+<section>
+<h2>論斷</h2>
+<label for="note" class="vh" style="position:absolute;left:-9999px">論斷內容</label>
+<textarea id="note" rows="5" placeholder="寫下用神、旺衰、動變與斷語…"></textarea>
+<div class="row">
+<button id="save" class="pri" type="button">儲存記錄</button>
+<button id="copy" type="button">複製卦文</button>
+</div>
+<div id="msg"></div>
+<ul class="hist" id="hist"></ul>
+</section>
+</div>
+
+<script>
+{
+/* ===== 基礎資料 ===== */
+const GAN='甲乙丙丁戊己庚辛壬癸',ZHI='子丑寅卯辰巳午未申酉戌亥';
+const ZWX='水土木木土火火土金金土水';
+const JIE=['立春','驚蟄','清明','立夏','芒種','小暑','立秋','白露','寒露','立冬','大雪','小寒'];
+const SHENG={木:'火',火:'土',土:'金',金:'水',水:'木'},KE={木:'土',土:'水',水:'火',火:'金',金:'木'};
+const SHEN6=['青龍','朱雀','勾陳','螣蛇','白虎','玄武'];
+const TRI={ // 爻序由下而上，1=陽
+'111':{n:'乾',x:'天',wx:'金',i:'子寅辰',o:'午申戌'},
+'110':{n:'兌',x:'澤',wx:'金',i:'巳卯丑',o:'亥酉未'},
+'101':{n:'離',x:'火',wx:'火',i:'卯丑亥',o:'酉未巳'},
+'100':{n:'震',x:'雷',wx:'木',i:'子寅辰',o:'午申戌'},
+'011':{n:'巽',x:'風',wx:'木',i:'丑亥酉',o:'未巳卯'},
+'010':{n:'坎',x:'水',wx:'水',i:'寅辰午',o:'申戌子'},
+'001':{n:'艮',x:'山',wx:'土',i:'辰午申',o:'戌子寅'},
+'000':{n:'坤',x:'地',wx:'土',i:'未巳卯',o:'丑亥酉'}};
+const ORD='乾兌離震巽坎艮坤';
+const NAMES={ // 上卦 → 依 ORD 順序的下卦
+乾:'乾 履 同人 无妄 姤 訟 遯 否',兌:'夬 兌 革 隨 大過 困 咸 萃',離:'大有 睽 離 噬嗑 鼎 未濟 旅 晉',
+震:'大壯 歸妹 豐 震 恆 解 小過 豫',巽:'小畜 中孚 家人 益 巽 渙 漸 觀',坎:'需 節 既濟 屯 井 坎 蹇 比',
+艮:'大畜 損 賁 頤 蠱 蒙 艮 剝',坤:'泰 臨 明夷 復 升 師 謙 坤'};
+const triKey=n=>Object.keys(TRI).find(k=>TRI[k].n===n);
+
+/* 八宮：世爻與宮位 */
+const GONG={};
+const LBL=['八純','一世','二世','三世','四世','五世','遊魂','歸魂'];
+for(const k of Object.keys(TRI)){
+  const base=(k+k).split('').map(Number);
+  const flip=idx=>base.map((b,j)=>idx.includes(j)?1-b:b).join('');
+  const seq=[[[],6],[[0],1],[[0,1],2],[[0,1,2],3],[[0,1,2,3],4],[[0,1,2,3,4],5],[[0,1,2,4],4],[[4],3]];
+  seq.forEach(([idx,shi],n)=>{GONG[flip(idx)]={g:TRI[k].n,wx:TRI[k].wx,shi,lbl:LBL[n],pure:k+k}});
+}
+function hexInfo(bits){ // bits: 6字元，下→上
+  const lo=TRI[bits.slice(0,3)],up=TRI[bits.slice(3)];
+  const short=NAMES[up.n].split(' ')[ORD.indexOf(lo.n)];
+  const full=lo===up?short+'為'+up.x:up.x+lo.x+short;
+  const zhi=(lo.i+up.o).split('');
+  return {bits,full,short,zhi,...GONG[bits]};
+}
+function qin(me,o){if(o===me)return'兄弟';if(SHENG[me]===o)return'子孫';if(KE[me]===o)return'妻財';if(KE[o]===me)return'官鬼';return'父母'}
+const wx=z=>ZWX[ZHI.indexOf(z)];
+const chong=(a,b)=>(ZHI.indexOf(a)-ZHI.indexOf(b)+12)%12===6;
+const he=(a,b)=>(ZHI.indexOf(a)+ZHI.indexOf(b))%12===1;
+
+/* ===== 曆法 ===== */
+function sunLon(jd){
+  const T=(jd-2451545)/36525,r=Math.PI/180;
+  const L0=280.46646+36000.76983*T+0.0003032*T*T, M=357.52911+35999.05029*T-0.0001537*T*T;
+  const C=(1.914602-0.004817*T-0.000014*T*T)*Math.sin(M*r)+(0.019993-0.000101*T)*Math.sin(2*M*r)+0.000289*Math.sin(3*M*r);
+  const O=125.04-1934.136*T;
+  return (((L0+C-0.00569-0.00478*Math.sin(O*r))%360)+360)%360;
+}
+const gzOf=i=>GAN[i%10]+ZHI[i%12];
+function ganzhi(y,m,d,h,mi,zi23){
+  const t=new Date(y,m-1,d,h,mi).getTime();
+  const jd=t/864e5+2440587.5+69/86400;
+  const mIdx=Math.floor((((sunLon(jd)-315)%360)+360)%360/30);
+  let gy=y; if(m<=2&&mIdx>=10)gy=y-1;
+  const yi=((gy-4)%60+60)%60, ys=yi%10;
+  const mb=(mIdx+2)%12, ms=((ys%5)*2+2+mIdx)%10;
+  let jdn=Math.floor(Date.UTC(y,m-1,d)/864e5)+2440588;
+  if(zi23&&h>=23)jdn++;
+  const di=((jdn+49)%60+60)%60, ds=di%10;
+  const hb=Math.floor((h+1)/2)%12, hs=((ds%5)*2+hb)%10;
+  const head=di-ds, e1=(head%12+10)%12, e2=(head%12+11)%12;
+  return {year:gzOf(yi),month:GAN[ms]+ZHI[mb],day:gzOf(di),hour:GAN[hs]+ZHI[hb],
+    kong:[ZHI[e1],ZHI[e2]],jie:JIE[mIdx],ds,mz:ZHI[mb],dz:ZHI[di%12]};
+}
+
+/* ===== 排盤 ===== */
+// v: 6少陰 7少陽 8少陰 9老陽；6=老陰
+function paipan(vals,gz){
+  const bits=vals.map(v=>v===7||v===9?1:0).join('');
+  const cbits=vals.map(v=>v===7||v===6?1:0).join('');
+  const moving=vals.map(v=>v===6||v===9);
+  const ben=hexInfo(bits),bian=moving.some(Boolean)?hexInfo(cbits):null;
+  const ying=ben.shi>3?ben.shi-3:ben.shi+3;
+  const start=[0,0,1,1,2,3,4,4,5,5][gz.ds];
+  const pureZ=hexInfo(ben.pure).zhi;
+  const lines=vals.map((v,i)=>{
+    const z=ben.zhi[i];
+    const L={v,yang:bits[i]==='1',mv:moving[i],shen:SHEN6[(start+i)%6],z,wx:wx(z),q:qin(ben.wx,wx(z)),
+      shi:ben.shi===i+1,ying:ying===i+1,tags:[]};
+    if(gz.kong.includes(z))L.tags.push('旬空');
+    if(chong(z,gz.mz))L.tags.push('月破');
+    if(chong(z,gz.dz))L.tags.push(L.mv?'日沖':'暗動/日破');
+    if(he(z,gz.dz))L.tags.push('日合');
+    if(bian){
+      const cz=bian.zhi[i];L.cz=cz;L.cwx=wx(cz);L.cq=qin(ben.wx,wx(cz));L.cyang=cbits[i]==='1';
+      if(L.mv){
+        const a=ZHI.indexOf(z),b=ZHI.indexOf(cz);
+        const jin={11:0,2:3,5:6,8:9,1:4,4:7,7:10,10:1};
+        if(jin[a]===b)L.tags.push('化進神');else if(jin[b]===a)L.tags.push('化退神');
+        else if(L.cwx===L.wx&&cz===z)L.tags.push('伏吟');
+        else if(SHENG[L.cwx]===L.wx)L.tags.push('回頭生');
+        else if(KE[L.cwx]===L.wx)L.tags.push('回頭剋');
+        if(chong(z,cz))L.tags.push('反吟');
+        if(gz.kong.includes(cz))L.tags.push('化空');
+        if(chong(cz,gz.mz))L.tags.push('化破');
+      }
+    }
+    return L;
+  });
+  const have=new Set(lines.map(l=>l.q));
+  lines.forEach((l,i)=>{const q=qin(ben.wx,wx(pureZ[i]));if(!have.has(q))l.fu=q+pureZ[i]+wx(pureZ[i])});
+  const pair=f=>[0,1,2].every(i=>f(ben.zhi[i],ben.zhi[i+3]));
+  const kind=pair(chong)?'六沖卦':pair(he)?'六合卦':'';
+  const pair2=bian?[0,1,2].every(i=>chong(bian.zhi[i],bian.zhi[i+3]))?'六沖':([0,1,2].every(i=>he(bian.zhi[i],bian.zhi[i+3]))?'六合':''):'';
+  return {ben,bian,lines,kind,bianKind:pair2};
+}
+function wangShuai(mz){
+  const m=wx(mz),s={};
+  for(const w of '木火土金水'){s[w]=w===m?'旺':SHENG[m]===w?'相':SHENG[w]===m?'休':KE[w]===m?'囚':'死'}
+  return s;
+}
+self.LY={ganzhi,paipan,hexInfo,wangShuai};
+
+/* ===== 介面 ===== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let vals=[0,0,0,0,0,0];
+const OPT=[[7,'⚊','少陽'],[8,'⚋','少陰'],[9,'○','老陽'],[6,'×','老陰']];
+const POS=['初爻','二爻','三爻','四爻','五爻','上爻'];
+function pad(n){return String(n).padStart(2,'0')}
+function setNow(){const d=new Date();$('dt').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;render()}
+function getGZ(){
+  const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec($('dt').value);
+  if(!m)return null;
+  return ganzhi(+m[1],+m[2],+m[3],+m[4],+m[5],$('zi').checked);
+}
+function drawLines(){
+  $('lines').innerHTML=[5,4,3,2,1,0].map(i=>`<div class="ln"><span>${POS[i]}</span><div class="seg">${
+    OPT.map(([v,s,t])=>`<button type="button" data-i="${i}" data-v="${v}" class="${v===6||v===9?'old':''}" aria-pressed="${vals[i]===v}"><i>${s}</i>${t}</button>`).join('')}</div></div>`).join('');
+}
+const bar=(yang,sm)=>`<span class="bar${sm?' sm':''}">${yang?'<i></i>':'<i></i><i></i>'}</span>`;
+let last=null;
+function render(){
+  const gz=getGZ();
+  if(gz){
+    $('gz').innerHTML=[['年',gz.year],['月',gz.month],['日',gz.day],['時',gz.hour]].map(([a,b])=>`<div><b>${b}</b><small>${a}</small></div>`).join('');
+    $('gzMeta').innerHTML=`月建 ${gz.mz}（${gz.jie}後）・日辰 ${gz.dz}・旬空 <b>${gz.kong.join('')}</b>`;
+  }
+  drawLines();
+  if(!gz||vals.includes(0)){last=null;$('pan').innerHTML='<p class="empty">六爻都定好後，這裡會排出完整卦盤。</p>';return}
+  const r=paipan(vals,gz);last={r,gz};
+  const ws=wangShuai(gz.mz);
+  const b=r.ben,c=r.bian;
+  let h=`<div class="hx"><h3>${b.full}</h3><small>${b.g}宮${b.lbl}・屬${b.wx}</small>${c?`<span class="arr">→</span><h3>${c.full}</h3><small>${c.g}宮${c.lbl}</small>`:'<small>（靜卦，無動爻）</small>'}</div>`;
+  const bd=[r.kind,r.bianKind?'變'+r.bianKind:''].filter(Boolean);
+  if(bd.length)h+=`<div class="badges">${bd.map(x=>`<span class="badge">${x}</span>`).join('')}</div>`;
+  h+=`<table class="pan"><thead><tr><th>六神</th><th>伏神</th><th>本卦</th><th></th><th>世應</th><th>變卦</th></tr></thead><tbody>`;
+  for(let i=5;i>=0;i--){
+    const L=r.lines[i];
+    const mk=L.v===9?'○':L.v===6?'×':'';
+    h+=`<tr><td>${L.shen}</td><td class="fu">${L.fu||''}</td>
+      <td class="l">${L.q}${L.z}${L.wx}${L.tags.length?`<span class="tg">${L.tags.join('・')}</span>`:''}</td>
+      <td style="white-space:nowrap">${bar(L.yang)}<span class="mk">${mk}</span></td>
+      <td class="sy">${L.shi?'世':L.ying?'應':''}</td>
+      <td class="${L.mv?'':'dim'}" style="white-space:nowrap">${c?`${bar(L.cyang,1)} ${L.cq}${L.cz}${L.cwx}`:''}</td></tr>`;
+  }
+  h+=`</tbody></table><div class="ws">${'木火土金水'.split('').map(w=>`<div class="${ws[w]==='旺'||ws[w]==='相'?'w':''}">${w}${ws[w]}</div>`).join('')}</div>
+  <p class="tip">五行旺衰依月建 ${gz.mz}${wx(gz.mz)}。「暗動/日破」：靜爻逢日沖，旺相為暗動、休囚為日破，請自行判斷。</p>`;
+  $('pan').innerHTML=h;
+}
+function rnd(){const a=new Uint32Array(3);crypto.getRandomValues(a);return Array.from(a,x=>x&1)}
+function tossOne(){
+  const i=vals.indexOf(0);if(i<0){$('coins').textContent='六爻已滿，要重擲請先清除。';return false}
+  const c=rnd(),backs=c.reduce((s,x)=>s+x,0);
+  vals[i]=[6,7,8,9][backs];
+  $('coins').textContent=`${POS[i]}：${c.map(x=>x?'背':'字').join(' ')} → ${OPT.find(o=>o[0]===vals[i])[2]}`;
+  return true;
+}
+$('lines').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;vals[+t.dataset.i]=+t.dataset.v;render()});
+$('toss1').addEventListener('click',()=>{tossOne();render()});
+$('toss6').addEventListener('click',()=>{if(!vals.includes(0)){vals=[0,0,0,0,0,0]}const log=[];while(tossOne())log.push($('coins').textContent);$('coins').textContent='已擲完六爻';render()});
+$('clr').addEventListener('click',()=>{vals=[0,0,0,0,0,0];$('coins').textContent='';render()});
+$('now').addEventListener('click',setNow);
+$('dt').addEventListener('input',render);$('zi').addEventListener('change',render);
+
+function text(){
+  if(!last)return'';
+  const {r,gz}=last;
+  const L=[`【六爻排盤】${$('nm').value?'姓名：'+$('nm').value+'　':''}${$('q').value?'問事：'+$('q').value:''}`,
+    `時間：${$('dt').value.replace('T',' ')}`,`${gz.year}年 ${gz.month}月 ${gz.day}日 ${gz.hour}時　旬空：${gz.kong.join('')}`,
+    `本卦：${r.ben.full}（${r.ben.g}宮${r.ben.lbl}）${r.bian?'　變卦：'+r.bian.full+'（'+r.bian.g+'宮'+r.bian.lbl+'）':''}${r.kind?'　'+r.kind:''}`];
+  for(let i=5;i>=0;i--){const x=r.lines[i];
+    L.push(`${x.shen}　${x.q}${x.z}${x.wx}　${x.yang?'⚊':'⚋'}${x.v===9?'○':x.v===6?'×':'　'}${x.shi?'世':x.ying?'應':'　'}${x.mv?'　→'+x.cq+x.cz+x.cwx:''}${x.fu?'　伏'+x.fu:''}${x.tags.length?'　（'+x.tags.join('、')+'）':''}`)}
+  if($('note').value.trim())L.push('論斷：'+$('note').value.trim());
+  return L.join('\n');
+}
+function say(s){$('msg').textContent=s;setTimeout(()=>{$('msg').textContent=''},2500)}
+$('copy').addEventListener('click',async()=>{
+  const t=text();if(!t){say('請先排好卦');return}
+  try{await navigator.clipboard.writeText(t);say('已複製卦文')}
+  catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');say('已複製卦文')}catch(_){say('複製失敗')}a.remove()}
+});
+const KEY='liuyao-records';
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
+function store(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}}
+function drawHist(){
+  const a=load();
+  $('hist').innerHTML=a.map((x,k)=>`<li><div>${esc(x.full)}${x.q?'・'+esc(x.q):''}<small>${esc(x.dt.replace('T',' '))}${x.nm?'・'+esc(x.nm):''}</small></div><button type="button" data-o="${k}">開啟</button><button type="button" data-d="${k}">刪除</button></li>`).join('');
+}
+$('save').addEventListener('click',()=>{
+  if(!last){say('請先排好卦');return}
+  const a=load();a.unshift({nm:$('nm').value,q:$('q').value,dt:$('dt').value,zi:$('zi').checked,vals:[...vals],note:$('note').value,full:last.r.ben.full+(last.r.bian?'之'+last.r.bian.full:''),at:Date.now()});
+  say(store(a.slice(0,200))?'已儲存':'此瀏覽器無法儲存');drawHist();
+});
+$('hist').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const a=load();
+  if(t.dataset.o!==undefined){const x=a[+t.dataset.o];$('nm').value=x.nm;$('q').value=x.q;$('dt').value=x.dt;$('zi').checked=x.zi;$('note').value=x.note;vals=[...x.vals];render();scrollTo({top:0,behavior:'smooth'})}
+  else{a.splice(+t.dataset.d,1);store(a);drawHist()}
+});
+/* 熱更新保存 */
+const hot=self.claude?.hot;
+hot?.snapshot(()=>({vals,dt:$('dt').value,nm:$('nm').value,q:$('q').value,note:$('note').value,zi:$('zi').checked}));
+function boot(d){
+  d=d||{};
+  if(d.dt){$('dt').value=d.dt;$('nm').value=d.nm||'';$('q').value=d.q||'';$('note').value=d.note||'';$('zi').checked=d.zi!==false;vals=d.vals||vals;render()}else setNow();
+  drawHist();
+}
+hot?.ready?hot.ready(boot):boot(hot?.data);
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!self.claude){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
