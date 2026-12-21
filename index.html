@@ -88,16 +88,69 @@ input[type=text],input[type=datetime-local],textarea{width:100%;font-size:16px;m
 .coins{font-size:14px;color:var(--jade);min-height:1.5em;margin-top:6px}
 .pri{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}
 </style>
+<style>
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:12px}
+.tabs button{font-size:15px;padding:0 4px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.pane{margin-top:12px}.pane[hidden]{display:none}
+.stage{display:flex;justify-content:center;gap:18px;padding:14px 0 4px;perspective:600px}
+.coin{width:66px;height:66px;position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.coin svg{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.coin svg.b{transform:rotateY(180deg)}
+.calc{font-size:15px;background:var(--bg);border-radius:10px;padding:8px 12px;margin-top:8px;line-height:1.7}
+.calc b{color:var(--red)}
+.nums{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+input[type=number]{width:100%;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.mvs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:8px}
+.mvs label{display:flex;flex-direction:column;align-items:center;font-size:13px;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px 0}
+.mvs input{width:20px;height:20px}
+</style>
 <section>
-<h2>起卦（由初爻往上）</h2>
-<div class="lines" id="lines"></div>
+<h2>起卦</h2>
+<div class="tabs" role="tablist">
+<button type="button" role="tab" data-tab="coin" aria-selected="true">擲錢</button>
+<button type="button" role="tab" data-tab="time" aria-selected="false">梅花時間</button>
+<button type="button" role="tab" data-tab="num" aria-selected="false">報數</button>
+<button type="button" role="tab" data-tab="pick" aria-selected="false">選卦名</button>
+</div>
+
+<div class="pane" id="p-coin">
+<div class="stage" id="stage"></div>
+<div class="coins" id="coins" style="text-align:center"></div>
 <div class="row">
 <button id="toss1" class="pri" type="button">擲一爻</button>
 <button id="toss6" type="button">一次擲六爻</button>
-<button id="clr" type="button">清除</button>
+<button id="shake" type="button">搖手機起卦</button>
+<label class="chk"><input type="checkbox" id="snd" checked>音效</label>
 </div>
-<div class="coins" id="coins"></div>
-<p class="tip">三枚錢：一背（單）少陽 ⚊、兩背（拆）少陰 ⚋、三背（重）老陽 ○、無背（交）老陰 ×。也可以直接點選每一爻。</p>
+<p class="tip">三枚錢：一背（單）少陽 ⚊、兩背（拆）少陰 ⚋、三背（重）老陽 ○、無背（交）老陰 ×。也可以直接點選下方每一爻。</p>
+</div>
+
+<div class="pane" id="p-time" hidden>
+<div class="calc" id="tCalc"></div>
+<div class="row"><button id="tGo" class="pri" type="button">依卜卦時間起卦</button></div>
+<p class="tip">梅花易數：（年支數＋農曆月＋農曆日）÷8 取上卦，再加時支數 ÷8 取下卦，總數 ÷6 取動爻。先天數：乾1 兌2 離3 震4 巽5 坎6 艮7 坤8。</p>
+</div>
+
+<div class="pane" id="p-num" hidden>
+<div class="nums">
+<div><label for="n1">第一個數（上卦）</label><input type="number" id="n1" inputmode="numeric" min="1" placeholder="例：38"></div>
+<div><label for="n2">第二個數（下卦）</label><input type="number" id="n2" inputmode="numeric" min="1" placeholder="例：127"></div>
+</div>
+<div class="row"><label class="chk"><input type="checkbox" id="nHour" checked>動爻加上時支數</label></div>
+<div class="calc" id="nCalc">輸入兩個數字後起卦。</div>
+<div class="row"><button id="nGo" class="pri" type="button">報數起卦</button></div>
+</div>
+
+<div class="pane" id="p-pick" hidden>
+<label for="pHex">本卦</label><select id="pHex"></select>
+<div style="margin-top:8px;font-size:14px;color:var(--mute)">動爻（可複選，不選為靜卦）</div>
+<div class="mvs" id="pMv"></div>
+<div class="row"><button id="pGo" class="pri" type="button">套用此卦</button></div>
+</div>
+
+<div class="lines" id="lines" style="margin-top:14px"></div>
+<div class="row"><button id="clr" type="button">清除六爻</button></div>
 </section>
 
 <style>
@@ -178,12 +231,25 @@ tr.yong td{background:var(--soft)}
 <div class="row">
 <button id="save" class="pri" type="button">儲存記錄</button>
 <button id="copy" type="button">複製卦文</button>
+<button id="sheet" type="button">卦單圖片</button>
 </div>
 <div id="msg"></div>
 <ul class="hist" id="hist"></ul>
 </section>
 </div>
 
+<style>
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;overflow:auto;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px}
+#modal[hidden]{display:none}
+#modal img{max-width:min(100%,720px);background:#fff;border-radius:6px}
+#modal .row{justify-content:center;margin:0}
+#modal p{color:#eee;font-size:14px;margin:0}
+</style>
+<div id="modal" hidden role="dialog" aria-label="卦單圖片">
+<div class="row"><button id="mShare" class="pri" type="button" hidden>分享</button><a id="mDl" download="六爻卦單.png"><button type="button" tabindex="-1">下載</button></a><button id="mClose" type="button">關閉</button></div>
+<p>手機上可長按圖片儲存或分享到 LINE。</p>
+<img id="mImg" alt="六爻卦單">
+</div>
 <script>
 {
 /* ===== 基礎資料 ===== */
@@ -236,6 +302,49 @@ function sunLon(jd){
   const C=(1.914602-0.004817*T-0.000014*T*T)*Math.sin(M*r)+(0.019993-0.000101*T)*Math.sin(2*M*r)+0.000289*Math.sin(3*M*r);
   const O=125.04-1934.136*T;
   return (((L0+C-0.00569-0.00478*Math.sin(O*r))%360)+360)%360;
+}
+/* ===== 農曆（新月＋中氣推算，UTC+8） ===== */
+const DT=69/86400;
+function newMoon(k){
+  const T=k/1236.85,r=Math.PI/180;
+  let jde=2451550.09766+29.530588861*k+0.00015437*T*T-0.00000015*T**3+0.00000000073*T**4;
+  const E=1-0.002516*T-0.0000074*T*T;
+  const M=(2.5534+29.1053567*k-0.0000014*T*T-0.00000011*T**3)*r;
+  const Mp=(201.5643+385.81693528*k+0.0107582*T*T+0.00001238*T**3-0.000000058*T**4)*r;
+  const F=(160.7108+390.67050284*k-0.0016118*T*T-0.00000227*T**3+0.000000011*T**4)*r;
+  const O=(124.7746-1.56375588*k+0.0020672*T*T+0.00000215*T**3)*r;
+  const S=Math.sin;
+  jde+=-0.4072*S(Mp)+0.17241*E*S(M)+0.01608*S(2*Mp)+0.01039*S(2*F)+0.00739*E*S(Mp-M)-0.00514*E*S(Mp+M)
+    +0.00208*E*E*S(2*M)-0.00111*S(Mp-2*F)-0.00057*S(Mp+2*F)+0.00056*E*S(2*Mp+M)-0.00042*S(3*Mp)+0.00042*E*S(M+2*F)
+    +0.00038*E*S(M-2*F)-0.00024*E*S(2*Mp-M)-0.00017*S(O)-0.00007*S(Mp+2*M)+0.00004*S(2*Mp-2*F)+0.00004*S(3*M)
+    +0.00003*S(Mp+M-2*F)+0.00003*S(2*Mp+2*F)-0.00003*S(Mp+M+2*F)+0.00003*S(Mp-M+2*F)-0.00002*S(Mp-M-2*F)-0.00002*S(3*Mp+M)+0.00002*S(4*Mp);
+  return jde;
+}
+const localDay=jde=>Math.floor(jde-DT+0.5+8/24); // 北京時間日序（JDN）
+const nmDay=k=>localDay(newMoon(k));
+function monthStartK(jdn){let k=Math.floor((jdn-2451550.1)/29.530588861);while(nmDay(k)>jdn)k--;while(nmDay(k+1)<=jdn)k++;return k}
+function termDay(year,lon){
+  let jd=2451545+(year-2000)*365.2422+((lon-280+360)%360)/360*365.2422;
+  for(let i=0;i<6;i++){let d=lon-sunLon(jd);d=((d+540)%360)-180;jd+=d/0.98565}
+  return localDay(jd);
+}
+function lunar(y,m,d){
+  const jdn=Math.floor(Date.UTC(y,m-1,d)/864e5)+2440588;
+  let Y=y-1;
+  if(jdn>=nmDay(monthStartK(termDay(y,270))))Y=y;
+  const ka=monthStartK(termDay(Y,270)),kb=monthStartK(termDay(Y+1,270));
+  const n=kb-ka,starts=[];for(let k=ka;k<=kb;k++)starts.push(nmDay(k));
+  let leap=-1;
+  if(n===13){
+    const zq=[];for(let i=0;i<14;i++){const lon=(270+30*i)%360;zq.push(termDay(i===0?Y:Y+1,lon))}
+    for(let i=0;i<13;i++){if(!zq.some(z=>z>=starts[i]&&z<starts[i+1])){leap=i;break}}
+  }
+  let num=11,res=null;
+  for(let i=0;i<n;i++){
+    if(i>0&&i!==leap)num=num%12+1;
+    if(jdn>=starts[i]&&jdn<starts[i+1]){res={month:num,leap:i===leap,day:jdn-starts[i]+1,year:num>=11&&i<3?Y:Y+1};break}
+  }
+  return res;
 }
 const gzOf=i=>GAN[i%10]+ZHI[i%12];
 function ganzhi(y,m,d,h,mi,zi23){
@@ -513,17 +622,7 @@ function render(){
   ${J.items.map(([a,b,k])=>`<p class="${k?'key':''}"><span>${a}</span>${b}</p>`).join('')}</div>`;
   $('pan').innerHTML=h;
 }
-function rnd(){const a=new Uint32Array(3);crypto.getRandomValues(a);return Array.from(a,x=>x&1)}
-function tossOne(){
-  const i=vals.indexOf(0);if(i<0){$('coins').textContent='六爻已滿，要重擲請先清除。';return false}
-  const c=rnd(),backs=c.reduce((s,x)=>s+x,0);
-  vals[i]=[6,7,8,9][backs];
-  $('coins').textContent=`${POS[i]}：${c.map(x=>x?'背':'字').join(' ')} → ${OPT.find(o=>o[0]===vals[i])[2]}`;
-  return true;
-}
 $('lines').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;vals[+t.dataset.i]=+t.dataset.v;render()});
-$('toss1').addEventListener('click',()=>{tossOne();render()});
-$('toss6').addEventListener('click',()=>{if(!vals.includes(0)){vals=[0,0,0,0,0,0]}const log=[];while(tossOne())log.push($('coins').textContent);$('coins').textContent='已擲完六爻';render()});
 $('clr').addEventListener('click',()=>{vals=[0,0,0,0,0,0];aiMsgs=[];drawAI();$('coins').textContent='';render()});
 $('now').addEventListener('click',setNow);
 $('cat').innerHTML=CATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
@@ -569,6 +668,214 @@ $('hist').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;const a=load();
   if(t.dataset.o!==undefined){const x=a[+t.dataset.o];$('nm').value=x.nm;$('q').value=x.q;$('dt').value=x.dt;$('zi').checked=x.zi;$('note').value=x.note;$('cat').value=x.cat||'self';$('gen').value=x.gen||'m';$('cq').value=x.cq||'妻財';catUI();aiMsgs=x.ai||[];drawAI();vals=[...x.vals];render();scrollTo({top:0,behavior:'smooth'})}
   else{a.splice(+t.dataset.d,1);store(a);drawHist()}
+});
+
+/* ===== 起卦方式分頁 ===== */
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));
+  for(const t of['coin','time','num','pick'])$('p-'+t).hidden=t!==b.dataset.tab;
+  if(b.dataset.tab==='time')timeCalc();
+}));
+const XT={1:'111',2:'110',3:'101',4:'100',5:'011',6:'010',7:'001',8:'000'};
+const XN={'111':1,'110':2,'101':3,'100':4,'011':5,'010':6,'001':7,'000':8};
+const mod=(n,m)=>((n%m)+m)%m||m;
+function setHex(lo,up,mvIdx){ // lo/up: 三爻字串（下→上）
+  const bits=lo+up;vals=bits.split('').map((b,i)=>{const y=b==='1',m=mvIdx.includes(i);return y?(m?9:7):(m?6:8)});
+  aiMsgs=[];drawAI();render();$('out').scrollIntoView({behavior:'smooth'});
+}
+const CN='〇一二三四五六七八九十';
+const cnNum=n=>n<=10?CN[n]:n<20?'十'+CN[n-10]:CN[Math.floor(n/10)]+'十'+(n%10?CN[n%10]:'');
+function timeInfo(){
+  const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec($('dt').value);if(!m)return null;
+  let dt=new Date(+m[1],+m[2]-1,+m[3]);const h=+m[4];
+  if($('zi').checked&&h>=23)dt=new Date(dt.getTime()+864e5);
+  const L=lunar(dt.getFullYear(),dt.getMonth()+1,dt.getDate());
+  const yz=mod(L.year-4+1,12),hz=Math.floor((h+1)/2)%12+1;
+  const s1=yz+L.month+L.day,s2=s1+hz;
+  return {L,yz,hz,s1,s2,up:mod(s1,8),lo:mod(s2,8),mv:mod(s2,6)};
+}
+function timeCalc(){
+  const t=timeInfo();if(!t){$('tCalc').textContent='請先選卜卦時間';return}
+  const T=x=>TRI[XT[x]].n;
+  $('tCalc').innerHTML=`農曆 ${ZHI[t.yz-1]}年 ${t.L.leap?'閏':''}${cnNum(t.L.month)}月${t.L.day<=10?'初'+cnNum(t.L.day):cnNum(t.L.day)}日 ${ZHI[t.hz-1]}時<br>
+  上卦：${t.yz}＋${t.L.month}＋${t.L.day}＝${t.s1}，÷8 餘 ${t.up} → <b>${T(t.up)}</b><br>
+  下卦：${t.s1}＋時${t.hz}＝${t.s2}，÷8 餘 ${t.lo} → <b>${T(t.lo)}</b><br>
+  動爻：${t.s2}÷6 餘 ${t.mv} → <b>${POS[t.mv-1]}</b>`;
+}
+$('tGo').addEventListener('click',()=>{const t=timeInfo();if(!t)return;timeCalc();setHex(XT[t.lo],XT[t.up],[t.mv-1])});
+function numInfo(){
+  const a=parseInt($('n1').value,10),b=parseInt($('n2').value,10);if(!(a>0&&b>0))return null;
+  const gz=getGZ(),hz=gz?ZHI.indexOf(gz.hour[1])+1:0,add=$('nHour').checked?hz:0;
+  return {a,b,hz,add,up:mod(a,8),lo:mod(b,8),mv:mod(a+b+add,6)};
+}
+function numCalc(){
+  const t=numInfo();if(!t){$('nCalc').textContent='輸入兩個數字後起卦。';return}
+  $('nCalc').innerHTML=`上卦：${t.a}÷8 餘 ${t.up} → <b>${TRI[XT[t.up]].n}</b>　下卦：${t.b}÷8 餘 ${t.lo} → <b>${TRI[XT[t.lo]].n}</b><br>
+  動爻：${t.a}＋${t.b}${t.add?'＋時'+t.add:''}＝${t.a+t.b+t.add}，÷6 餘 ${t.mv} → <b>${POS[t.mv-1]}</b>`;
+}
+for(const id of['n1','n2','nHour'])$(id).addEventListener('input',numCalc);
+$('nGo').addEventListener('click',()=>{const t=numInfo();if(!t){numCalc();return}numCalc();setHex(XT[t.lo],XT[t.up],[t.mv-1])});
+(function(){
+  let h='';
+  for(const g of ORD){const k=triKey(g);
+    h+=`<optgroup label="${g}宮">`+Object.keys(GONG).filter(b=>GONG[b].g===g).sort((a,b)=>LBL.indexOf(GONG[a].lbl)-LBL.indexOf(GONG[b].lbl))
+      .map(b=>`<option value="${b}">${hexInfo(b).full}（${GONG[b].lbl}）</option>`).join('')+'</optgroup>'}
+  $('pHex').innerHTML=h;
+  $('pMv').innerHTML=[5,4,3,2,1,0].map(i=>`<label><input type="checkbox" value="${i}">${POS[i]}</label>`).join('');
+})();
+$('pGo').addEventListener('click',()=>{const b=$('pHex').value,mv=[...$('pMv').querySelectorAll('input:checked')].map(x=>+x.value);setHex(b.slice(0,3),b.slice(3),mv)});
+
+/* ===== 擲錢動畫與音效 ===== */
+const coinSVG=(back)=>`<svg viewBox="0 0 66 66" class="${back?'b':''}" aria-hidden="true"><circle cx="33" cy="33" r="31" fill="#c9a24a" stroke="#8a6a24" stroke-width="2"/><circle cx="33" cy="33" r="25" fill="none" stroke="#8a6a24" stroke-width="1.5"/><rect x="26" y="26" width="14" height="14" fill="var(--card)" stroke="#8a6a24" stroke-width="1.5"/>${back?'<circle cx="33" cy="15" r="2.6" fill="#8a6a24"/><path d="M14 33h6M46 33h6" stroke="#8a6a24" stroke-width="3" stroke-linecap="round"/>':'<g font-size="11" font-weight="900" fill="#5a4210" text-anchor="middle" font-family="serif"><text x="33" y="20">六</text><text x="33" y="55">爻</text><text x="50" y="37">通</text><text x="16" y="37">寶</text></g>'}</svg>`;
+$('stage').innerHTML=[0,1,2].map(i=>`<div class="coin" id="c${i}">${coinSVG(0)}${coinSVG(1)}</div>`).join('');
+const ang=[0,0,0];let busy=false,actx=null;
+function clink(t0){
+  if(!$('snd').checked)return;
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const t=actx.currentTime+t0;
+    for(const f of[2350,3420,5130]){const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f*(0.97+Math.random()*0.06);
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.18/(f/2350),t+0.005);g.gain.exponentialRampToValueAtTime(0.0001,t+0.35);
+      o.connect(g).connect(actx.destination);o.start(t);o.stop(t+0.4)}
+  }catch(e){}
+}
+function rnd(){const a=new Uint32Array(3);crypto.getRandomValues(a);return Array.from(a,x=>x&1)}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function tossOne(){
+  const i=vals.indexOf(0);if(i<0){$('coins').textContent='六爻已滿，要重擲請先清除。';return false}
+  busy=true;const c=rnd();
+  c.forEach((b,k)=>{const cur=((ang[k]%360)+360)%360;ang[k]+=1440+((b?180:0)-cur+360)%360+(k*360);$('c'+k).style.transform=`rotateY(${ang[k]}deg)`});
+  try{actx&&actx.state==='suspended'&&actx.resume()}catch(e){}
+  clink(0.55);clink(0.7);clink(0.85);
+  await wait(matchMedia('(prefers-reduced-motion:reduce)').matches?50:950);
+  vals[i]=[6,7,8,9][c.reduce((s,x)=>s+x,0)];
+  $('coins').textContent=`${POS[i]}：${c.map(x=>x?'背':'字').join(' ')} → ${OPT.find(o=>o[0]===vals[i])[2]}`;
+  busy=false;render();return true;
+}
+$('toss1').addEventListener('click',()=>{if(!busy){if(!actx&&$('snd').checked)clink(5);tossOne()}});
+$('toss6').addEventListener('click',async()=>{
+  if(busy)return;if(!vals.includes(0)){vals=[0,0,0,0,0,0];aiMsgs=[];drawAI()}
+  if(!actx&&$('snd').checked)clink(5);
+  $('toss6').disabled=$('toss1').disabled=true;
+  while(await tossOne())await wait(250);
+  $('toss6').disabled=$('toss1').disabled=false;$('coins').textContent='已擲完六爻';
+});
+let shaking=false,lastMag=0,lastHit=0;
+function onMotion(e){
+  const a=e.accelerationIncludingGravity;if(!a)return;
+  const m=Math.hypot(a.x||0,a.y||0,a.z||0),d=Math.abs(m-lastMag);lastMag=m;
+  const now=Date.now();
+  if(d>14&&!busy&&now-lastHit>1200){lastHit=now;tossOne().then(more=>{if(!vals.includes(0))stopShake('已擲完六爻')})}
+}
+function stopShake(msg){shaking=false;removeEventListener('devicemotion',onMotion);$('shake').textContent='搖手機起卦';if(msg)$('coins').textContent=msg}
+$('shake').addEventListener('click',async()=>{
+  if(shaking){stopShake('');return}
+  if(!actx&&$('snd').checked)clink(5);
+  try{
+    if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){
+      const r=await DeviceMotionEvent.requestPermission();if(r!=='granted'){$('coins').textContent='沒有取得動作感測權限，請改按「擲一爻」。';return}
+    }else if(typeof DeviceMotionEvent==='undefined'){$('coins').textContent='這台裝置不支援搖一搖。';return}
+  }catch(e){$('coins').textContent='無法使用動作感測，請改按「擲一爻」。';return}
+  if(!vals.includes(0)){vals=[0,0,0,0,0,0];aiMsgs=[];drawAI();render()}
+  shaking=true;addEventListener('devicemotion',onMotion);$('shake').textContent='停止搖卦';
+  $('coins').textContent='誠心默念所問之事，每搖一次得一爻。';
+});
+
+/* ===== 直式卦單圖片 ===== */
+const FONT='"Noto Serif TC","Songti TC","PMingLiU",serif';
+function vtext(c,str,cx,y,size,color,maxH){
+  c.font=`700 ${size}px ${FONT}`;c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';
+  const step=size*1.12,mx=maxH?Math.floor(maxH/step):99;const ch=[...String(str).replace(/[（(]/g,'︵').replace(/[）)]/g,'︶')];
+  ch.slice(0,mx).forEach((t,i)=>c.fillText(i===mx-1&&ch.length>mx?'…':t,cx,y+step*(i+0.5)));
+  return ch.length*step;
+}
+function vblock(c,str,cx,y,size,color,maxH){ // 置中
+  const n=[...str].length,h=n*size*1.12;vtext(c,str,cx,y+Math.max(0,(maxH-h)/2),size,color,maxH);
+}
+function hline(c,x1,y1,x2,y2,w){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.lineWidth=w||2;c.stroke()}
+function yao(c,cx,cy,yang,w,col){c.fillStyle=col;const h=w*0.18;if(yang)c.fillRect(cx-w/2,cy-h/2,w,h);else{const g=w*0.22;c.fillRect(cx-w/2,cy-h/2,(w-g)/2,h);c.fillRect(cx+g/2,cy-h/2,(w-g)/2,h)}}
+async function drawSheet(){
+  const {r,gz,A}=last;const W=1440,H=1640,P=34,INK='#1b1b1f',RED='#c2311c',MUTE='#6b6a66';
+  try{await document.fonts.load(`700 36px "Noto Serif TC"`)}catch(e){}
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);c.strokeStyle=INK;
+  c.font=`900 44px ${FONT}`;c.fillStyle=INK;c.textAlign='center';c.textBaseline='middle';c.fillText('六 爻 卦 單',W/2,P+36);
+  c.font=`500 22px ${FONT}`;c.fillStyle=MUTE;c.fillText($('dt').value.replace('T',' '),W/2,P+78);
+  const top=P+110,bot=H-P-130,x0=P,x1=W-P,hdr=110,rowH=(bot-top-hdr)/6;
+  c.strokeRect(x0,top,x1-x0,H-P-top);c.lineWidth=5;c.strokeRect(x0-8,top-8,x1-x0+16,H-P-top+16);c.lineWidth=2;
+  // 欄位（右→左）
+  const info=[['姓名',80],['問事',90],['時間',110]];
+  const cols=[['六神',80],['六親',90],['卦支',72],['本卦',130],['變卦',110],['變支',72],['六親',90],['伏神',96]];
+  let x=x1;
+  const vbar=xx=>hline(c,xx,top,xx,bot+ (0));
+  // 資訊欄（貫通全高到底）
+  for(const [lab,w] of info){
+    const cx=x-w/2;vblock(c,lab,cx,top+8,34,INK,hdr-16);
+    hline(c,x-w,top+hdr,x,top+hdr);
+    let val='';
+    if(lab==='姓名')val=$('nm').value||'';
+    if(lab==='問事')val=$('q').value||((CATS.find(k=>k[0]===$('cat').value)||CATS[0])[1].replace(/（.*/,''));
+    if(lab==='時間')val=`${gz.year}年${gz.month}月${gz.day}日${gz.hour}時　空亡${gz.kong.join('')}`;
+    vtext(c,val,cx,top+hdr+16,lab==='時間'?34:32,INK,H-P-top-hdr-30);
+    x-=w;hline(c,x,top,x,H-P);
+  }
+  const tx1=x;let tx0=x;for(const [,w] of cols)tx0-=w;
+  // 表頭與列
+  hline(c,tx0,top+hdr,tx1,top+hdr);
+  for(let i=1;i<=6;i++)hline(c,tx0,top+hdr+rowH*i,tx1,top+hdr+rowH*i,i===6?2:1.2);
+  const L=[...r.lines].reverse(); // 上爻在上
+  for(const [lab,w] of cols){
+    const cx=x-w/2;vblock(c,lab,cx,top+8,34,INK,hdr-16);
+    L.forEach((l,j)=>{
+      const y=top+hdr+rowH*j,cy=y+rowH/2;
+      if(lab==='六神')vblock(c,l.shen,cx,y,34,INK,rowH);
+      if(lab==='卦支')vblock(c,l.z+l.wx,cx,y,34,INK,rowH);
+      if(lab==='本卦'){yao(c,cx-6,cy,l.yang,72,INK);
+        if(l.v===9){c.beginPath();c.arc(cx+46,cy,10,0,7);c.lineWidth=3;c.strokeStyle=RED;c.stroke();c.strokeStyle=INK;c.lineWidth=2}
+        if(l.v===6){c.font=`900 30px ${FONT}`;c.fillStyle=RED;c.fillText('×',cx+46,cy)}
+        if(l.shi||l.ying){c.font=`900 34px ${FONT}`;c.fillStyle=RED;c.fillText(l.shi?'世':'應',cx-6,cy+42)}}
+      if(l.mv&&r.bian){
+        if(lab==='變卦')yao(c,cx,cy,l.cyang,64,INK);
+        if(lab==='變支')vblock(c,l.cz+l.cwx,cx,y,34,INK,rowH);
+        if(lab==='六親'&&x<tx1-200)vblock(c,l.cq,cx,y,34,INK,rowH);
+      }
+      if(lab==='六親'&&x>=tx1-200){
+        vblock(c,l.q,cx,y,34,l.role==='用'?RED:INK,rowH);
+        if(l.role){c.beginPath();c.arc(cx,y+22,16,0,7);c.fillStyle=l.role==='用'?RED:l.role==='忌'?INK:'#1f6b5c';c.fill();
+          c.font=`700 20px ${FONT}`;c.fillStyle='#fff';c.fillText(l.role,cx,y+23)}
+      }
+      if(lab==='伏神'&&l.fu)vblock(c,l.fu,cx,y,28,'#1f6b5c',rowH);
+    });
+    x-=w;hline(c,x,top,x,bot);
+  }
+  // 底列：卦名
+  hline(c,tx0,bot,tx1,bot);
+  c.font=`900 40px ${FONT}`;c.fillStyle=INK;c.textAlign='center';
+  c.fillText(r.ben.full+(r.bian?'　之　'+r.bian.full:''),(tx0+tx1)/2,bot+48);
+  c.font=`500 26px ${FONT}`;c.fillStyle=MUTE;
+  c.fillText(`${r.ben.g}宮${r.ben.lbl}・屬${r.ben.wx}${r.kind?'・'+r.kind:''}`,(tx0+tx1)/2,bot+96);
+  // 論斷欄
+  const nx1=tx0,nx0=x0;vblock(c,'論斷',(nx0+nx1)/2,top+8,34,INK,hdr-16);hline(c,nx0,top+hdr,nx1,top+hdr);
+  const note=$('note').value.trim().replace(/【AI 解卦】\n?/,'').replace(/[#*]/g,'');
+  const txt=note||A.hints.join('\n');
+  const fs=26,step=fs*1.12,colW=fs*1.35,ny=top+hdr+16,nh=H-P-ny-16,per=Math.floor(nh/step);
+  const colsTxt=[];for(const para of txt.split('\n')){const ch=[...para.trim()];if(!ch.length)continue;for(let k=0;k<ch.length;k+=per)colsTxt.push(ch.slice(k,k+per).join(''))}
+  const maxCols=Math.floor((nx1-nx0-20)/colW);
+  colsTxt.slice(0,maxCols).forEach((t,k)=>vtext(c,(k===maxCols-1&&colsTxt.length>maxCols)?t.slice(0,-1)+'…':t,nx1-14-colW*(k+0.5),ny,fs,INK));
+  return cv;
+}
+let sheetBlob=null;
+$('sheet').addEventListener('click',async()=>{
+  if(!last){say('請先排好卦');return}
+  const cv=await drawSheet();const url=cv.toDataURL('image/png');
+  $('mImg').src=url;$('mDl').href=url;$('modal').hidden=false;
+  sheetBlob=null;cv.toBlob(b=>{sheetBlob=b;
+    try{$('mShare').hidden=!(navigator.canShare&&navigator.canShare({files:[new File([b],'六爻卦單.png',{type:'image/png'})]}))}catch(e){$('mShare').hidden=true}});
+});
+$('mClose').addEventListener('click',()=>{$('modal').hidden=true});
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').hidden=true});
+$('mShare').addEventListener('click',async()=>{
+  if(!sheetBlob)return;
+  try{await navigator.share({files:[new File([sheetBlob],'六爻卦單.png',{type:'image/png'})],title:'六爻卦單'})}catch(e){}
 });
 /* ===== AI 解卦 ===== */
 const AI_URL='https://arcar.kftseng2oo1.workers.dev/v1/messages';
