@@ -302,9 +302,20 @@ input[type=date],input[type=search]{width:100%;font-size:16px;min-height:44px;pa
 #modal .bar2 button{min-width:88px;color:var(--ink);background:var(--card)}
 #modal .bar2 button.pri{color:#fff;background:var(--red)}
 #mDl{text-decoration:none}
+.medit{width:min(100%,720px)}
+.medit label{color:#ddd;font-size:14px;margin-bottom:4px}
+.medit textarea{width:100%;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid #444;border-radius:10px;background:#fff;color:#1b1b1f;line-height:1.6}
+.mrow{display:flex;gap:8px;align-items:center;margin-top:6px}
+.mrow span{flex:1;color:#bbb;font-size:13px}
+.mrow button{min-height:40px;font-size:14px;color:var(--ink);background:var(--card)}
 </style>
 <div id="modal" hidden role="dialog" aria-label="卦單圖片">
 <div class="bar2"><button id="mShare" class="pri" type="button" hidden>分享</button><button id="mDlBtn" type="button">下載</button><button id="mClose" type="button">關閉</button></div><a id="mDl" download="六爻卦單.png" hidden></a>
+<div class="medit">
+<label for="mTxt">卦單上的論斷文字（可直接修改、加字，圖片會即時更新）</label>
+<textarea id="mTxt" rows="5"></textarea>
+<div class="mrow"><span id="mInfo"></span><button id="mReset" type="button">還原</button><button id="mSave" type="button">存回論斷欄</button></div>
+</div>
 <p>手機上可長按圖片儲存或分享到 LINE。</p>
 <img id="mImg" alt="六爻卦單">
 </div>
@@ -907,7 +918,7 @@ function vblock(c,str,cx,y,size,color,maxH){ // 置中
 }
 function hline(c,x1,y1,x2,y2,w){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.lineWidth=w||2;c.stroke()}
 function yao(c,cx,cy,yang,w,col){c.fillStyle=col;const h=w*0.18;if(yang)c.fillRect(cx-w/2,cy-h/2,w,h);else{const g=w*0.22;c.fillRect(cx-w/2,cy-h/2,(w-g)/2,h);c.fillRect(cx+g/2,cy-h/2,(w-g)/2,h)}}
-async function drawSheet(){
+async function drawSheet(txt){
   const {r,gz,A}=last;const W=1440,H=1640,P=34,INK='#1b1b1f',RED='#c2311c',MUTE='#6b6a66';
   try{await document.fonts.load(`700 36px "Noto Serif TC"`)}catch(e){}
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
@@ -969,22 +980,38 @@ async function drawSheet(){
   c.fillText(`${r.ben.g}宮${r.ben.lbl}・屬${r.ben.wx}${r.kind?'・'+r.kind:''}`,(tx0+tx1)/2,bot+96);
   // 論斷欄
   const nx1=tx0,nx0=x0;vblock(c,'論斷',(nx0+nx1)/2,top+8,34,INK,hdr-16);hline(c,nx0,top+hdr,nx1,top+hdr);
-  const note=$('note').value.trim().replace(/【AI 解卦】\n?/,'').replace(/[#*]/g,'');
-  const txt=note||A.hints.join('\n');
-  const fs=26,step=fs*1.12,colW=fs*1.35,ny=top+hdr+16,nh=H-P-ny-16,per=Math.floor(nh/step);
-  const colsTxt=[];for(const para of txt.split('\n')){const ch=[...para.trim()];if(!ch.length)continue;for(let k=0;k<ch.length;k+=per)colsTxt.push(ch.slice(k,k+per).join(''))}
-  const maxCols=Math.floor((nx1-nx0-20)/colW);
-  colsTxt.slice(0,maxCols).forEach((t,k)=>vtext(c,(k===maxCols-1&&colsTxt.length>maxCols)?t.slice(0,-1)+'…':t,nx1-14-colW*(k+0.5),ny,fs,INK));
-  return cv;
+  const ny=top+hdr+16,nh=H-P-ny-16;
+  let fs,per,maxCols,colsTxt;
+  for(fs=28;fs>=15;fs--){ // 字多時自動縮小字級
+    per=Math.floor(nh/(fs*1.12));maxCols=Math.floor((nx1-nx0-20)/(fs*1.35));colsTxt=[];
+    for(const para of String(txt||'').split('\n')){const ch=[...para.trim()];if(!ch.length)continue;for(let k=0;k<ch.length;k+=per)colsTxt.push(ch.slice(k,k+per).join(''))}
+    if(colsTxt.length<=maxCols)break;
+  }
+  fs=Math.max(fs,15);const colW=fs*1.35,over=colsTxt.length>maxCols;
+  colsTxt.slice(0,maxCols).forEach((t,k)=>vtext(c,(k===maxCols-1&&over)?t.slice(0,-1)+'…':t,nx1-14-colW*(k+0.5),ny,fs,INK));
+  const used=colsTxt.length?(colsTxt.length-1)*per+[...colsTxt[colsTxt.length-1]].length:0;
+  return {cv,fs,over,room:Math.max(0,(maxCols-colsTxt.length)*per+(colsTxt.length?per-[...colsTxt[colsTxt.length-1]].length:0))};
 }
 let sheetBlob=null;
+function sheetDefault(){
+  const note=$('note').value.trim().replace(/【AI 解卦】\n?/g,'').replace(/^#+\s*/gm,'').replace(/\*\*/g,'').replace(/^\s*[-*]\s+/gm,'・');
+  return note||last.A.hints.join('\n');
+}
+let sheetTimer=0;
+async function sheetRender(){
+  const R=await drawSheet($('mTxt').value);const url=R.cv.toDataURL('image/png');
+  $('mImg').src=url;$('mDl').href=url;
+  $('mInfo').textContent=R.over?`字太多，已縮到最小字級仍放不下，結尾會截斷。`:`字級 ${R.fs}px${R.fs===28?`，約還可加 ${R.room} 字`:'（已自動縮小）'}`;
+  sheetBlob=null;R.cv.toBlob(b=>{sheetBlob=b;
+    try{$('mShare').hidden=!(navigator.canShare&&navigator.canShare({files:[new File([b],'六爻卦單.png',{type:'image/png'})]}))}catch(e){$('mShare').hidden=true}});
+}
 $('sheet').addEventListener('click',async()=>{
   if(!last){say('請先排好卦');return}
-  const cv=await drawSheet();const url=cv.toDataURL('image/png');
-  $('mImg').src=url;$('mDl').href=url;$('modal').hidden=false;
-  sheetBlob=null;cv.toBlob(b=>{sheetBlob=b;
-    try{$('mShare').hidden=!(navigator.canShare&&navigator.canShare({files:[new File([b],'六爻卦單.png',{type:'image/png'})]}))}catch(e){$('mShare').hidden=true}});
+  $('mTxt').value=sheetDefault();await sheetRender();$('modal').hidden=false;
 });
+$('mTxt').addEventListener('input',()=>{clearTimeout(sheetTimer);sheetTimer=setTimeout(sheetRender,350)});
+$('mReset').addEventListener('click',()=>{$('mTxt').value=sheetDefault();sheetRender()});
+$('mSave').addEventListener('click',()=>{$('note').value=$('mTxt').value;$('mInfo').textContent='已存回論斷欄，記得按「儲存記錄」。'});
 $('mClose').addEventListener('click',()=>{$('modal').hidden=true});
 $('mDlBtn').addEventListener('click',()=>$('mDl').click());
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').hidden=true});
