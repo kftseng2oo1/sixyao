@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>六爻排盤</title>
 <meta name="claude:search" content="六爻納甲筮法排盤工具。輸入卜卦日期時間自動換算年月日時干支與旬空，點選或擲三枚錢定出六爻的少陽、少陰、老陽、老陰，自動排出本卦、變卦、卦宮、世應、六神、六親、卦支與伏神，並依問事類別標出用神、原神、忌神、仇神，判定每爻旺衰。白底墨字、朱紅點綴的傳統卦單風格，可存記錄與複製卦文。">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,7 +19,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f7f6f2,#121317);--card:light-dark(#fff,#1c1e24);--ink:light-dark(#1b1b1f,#ecebe6);--mute:light-dark(#6b6a66,#9d9b95);--line:light-dark(#d9d6cf,#33363e);--red:light-dark(#c2311c,#ff6a4d);--soft:light-dark(#fbeae6,#3a201c);--jade:light-dark(#1f6b5c,#5cc6ad)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Serif TC","Songti TC","PMingLiU",serif;overflow-x:clip;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Serif TC","Songti TC","PMingLiU",serif;overflow-x:clip;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
@@ -31,7 +31,7 @@ h2{font-size:18px;margin:0 0 10px;font-weight:900}
 </head>
 <body>
 <style>
-header{background:var(--ink);color:var(--bg);padding:22px 16px 18px}
+header{background:var(--ink);color:var(--bg);padding:calc(22px + env(safe-area-inset-top)) 16px 18px}
 header .in{max-width:760px;margin:0 auto;display:flex;gap:14px;align-items:center}
 .seal{flex:none;width:52px;height:52px;border-radius:8px;background:var(--red);color:#fff;display:grid;place-items:center;font-size:30px;font-weight:900;line-height:1}
 header h1{margin:0;font-size:32px;line-height:1.05;font-weight:900}
@@ -211,6 +211,7 @@ tr.yong td{background:var(--soft)}
 <h2>AI 解卦</h2>
 <p class="tip" style="margin-top:0">把卦盤、用神分析、神煞與經文整包交給 AI，依六爻斷法寫出斷語與應期。</p>
 <div class="row" style="margin-top:0"><button id="aiGo" class="pri" type="button">AI 解卦</button><button id="aiToNote" type="button" hidden>填入論斷</button></div>
+<div class="row" style="margin-top:0"><button id="aiMore" type="button" hidden>接著寫完</button></div>
 <div id="aiSt"></div>
 <div id="aiOut"></div>
 <div class="ask" id="aiAsk" hidden><label for="aiQ" style="position:absolute;left:-9999px">追問</label><input type="text" id="aiQ" placeholder="追問，例如：應期大概何時？"><button id="aiSend" type="button">送出</button></div>
@@ -292,14 +293,18 @@ input[type=date],input[type=search]{width:100%;font-size:16px;min-height:44px;pa
 </div>
 
 <style>
-#modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;overflow:auto;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px}
+#modal{position:fixed;inset:0;background:#121317;z-index:50;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px}
 #modal[hidden]{display:none}
 #modal img{max-width:min(100%,720px);background:#fff;border-radius:6px}
 #modal .row{justify-content:center;margin:0}
 #modal p{color:#eee;font-size:14px;margin:0}
+#modal .bar2{position:sticky;top:0;display:flex;gap:8px;justify-content:center;padding:4px 0 8px;background:#121317;width:100%;z-index:1}
+#modal .bar2 button{min-width:88px;color:var(--ink);background:var(--card)}
+#modal .bar2 button.pri{color:#fff;background:var(--red)}
+#mDl{text-decoration:none}
 </style>
 <div id="modal" hidden role="dialog" aria-label="卦單圖片">
-<div class="row"><button id="mShare" class="pri" type="button" hidden>分享</button><a id="mDl" download="六爻卦單.png"><button type="button" tabindex="-1">下載</button></a><button id="mClose" type="button">關閉</button></div>
+<div class="bar2"><button id="mShare" class="pri" type="button" hidden>分享</button><button id="mDlBtn" type="button">下載</button><button id="mClose" type="button">關閉</button></div><a id="mDl" download="六爻卦單.png" hidden></a>
 <p>手機上可長按圖片儲存或分享到 LINE。</p>
 <img id="mImg" alt="六爻卦單">
 </div>
@@ -981,6 +986,7 @@ $('sheet').addEventListener('click',async()=>{
     try{$('mShare').hidden=!(navigator.canShare&&navigator.canShare({files:[new File([b],'六爻卦單.png',{type:'image/png'})]}))}catch(e){$('mShare').hidden=true}});
 });
 $('mClose').addEventListener('click',()=>{$('modal').hidden=true});
+$('mDlBtn').addEventListener('click',()=>$('mDl').click());
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').hidden=true});
 $('mShare').addEventListener('click',async()=>{
   if(!sheetBlob)return;
@@ -994,6 +1000,8 @@ const AI_SYS=`你是精通《增刪卜易》《卜筮正宗》的六爻（納甲
 2. 以用神為核心，依月建日辰定旺衰，看動爻生剋、回頭生剋、進退、空破墓絕、世應關係，再參酌神煞與經文。
 3. 若你認為用神取法應不同，可以說明理由後補充。
 4. 用台灣繁體中文，語氣平實具體，不要誇大或恐嚇。
+5. 全文約 800 到 1200 字，寫完整，不要寫到一半。
+6. 問健康、疾病時只談卦象吉凶與調養方向，不做醫療診斷、不推測具體病名或器官，並提醒有身體不適應找醫師。
 輸出格式（Markdown，用 ## 標題）：
 ## 結論（兩三句直接回答所問）
 ## 用神與旺衰
@@ -1017,10 +1025,10 @@ function md(t){
 }
 function drawAI(){
   let h='';
-  aiMsgs.forEach((m,i)=>{if(m.role==='assistant')h+=md(m.content);else if(i>0)h+=`<p class="qa">問：${esc(m.content)}</p>`});
+  aiMsgs.forEach((m,i)=>{if(m.role==='assistant')h+=md(m.content);else if(i>0&&!m.cont)h+=`<p class="qa">問：${esc(m.content)}</p>`});
   $('aiOut').innerHTML=h;
   const has=aiMsgs.some(m=>m.role==='assistant');
-  $('aiToNote').hidden=!has;$('aiAsk').hidden=!has;
+  $('aiToNote').hidden=!has;if(!has)$('aiMore').hidden=true;$('aiAsk').hidden=!has;
 }
 async function callAI(){
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);
@@ -1028,12 +1036,13 @@ async function callAI(){
   $('aiGo').disabled=$('aiSend').disabled=true;
   try{
     const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:ac.signal,
-      body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:2500,system:AI_SYS,messages:aiMsgs})});
+      body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:6000,system:AI_SYS,messages:aiMsgs.map(m=>({role:m.role,content:m.content}))})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error?.message||j.error||('HTTP '+r.status));
     const t=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n').trim();
     if(!t)throw new Error('AI 沒有回傳內容');
-    aiMsgs.push({role:'assistant',content:t});$('aiSt').textContent='';drawAI();
+    aiMsgs.push({role:'assistant',content:t});drawAI();
+    if(j.stop_reason==='max_tokens'){$('aiSt').textContent='回覆太長被截斷了。';$('aiMore').hidden=false}else{$('aiSt').textContent='';$('aiMore').hidden=true}
   }catch(e){
     aiMsgs.pop();
     const off=/kftseng2oo1\.github\.io|localhost|127\.0\.0\.1/.test(location.host);
@@ -1049,6 +1058,7 @@ $('aiGo').addEventListener('click',()=>{
 });
 function ask(){const q=$('aiQ').value.trim();if(!q||!aiMsgs.length)return;aiMsgs.push({role:'user',content:q});$('aiQ').value='';drawAI();callAI()}
 $('aiSend').addEventListener('click',ask);
+$('aiMore').addEventListener('click',()=>{if(!aiMsgs.length)return;$('aiMore').hidden=true;aiMsgs.push({role:'user',cont:1,content:'上一則回覆被截斷了，請從中斷處接著寫完，不要重複前面已寫的內容。'});callAI()});
 $('aiQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ask()}});
 $('aiToNote').addEventListener('click',()=>{
   const t=aiMsgs.filter(m=>m.role==='assistant').map(m=>m.content).join('\n\n');
