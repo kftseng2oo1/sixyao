@@ -147,6 +147,23 @@ tr.yong td{background:var(--soft)}
 <section id="out"><h2>卦盤</h2><div id="pan"><p class="empty">六爻都定好後，這裡會排出完整卦盤。</p></div></section>
 
 <style>
+#aiOut{font-size:16px;line-height:1.7}
+#aiOut h5{font-size:17px;margin:14px 0 4px;color:var(--red)}
+#aiOut p{margin:6px 0}#aiOut ul{margin:4px 0;padding-inline-start:1.2em}
+#aiOut .qa{border-inline-start:3px solid var(--jade);padding-inline-start:10px;color:var(--mute);margin-top:14px}
+#aiSt{font-size:14px;color:var(--jade);min-height:1.4em;margin-top:6px}
+.ask{display:flex;gap:8px;margin-top:10px}.ask input{flex:1}
+</style>
+<section id="aiSec">
+<h2>AI 解卦</h2>
+<p class="tip" style="margin-top:0">把卦盤、用神分析、神煞與經文整包交給 AI，依六爻斷法寫出斷語與應期。</p>
+<div class="row" style="margin-top:0"><button id="aiGo" class="pri" type="button">AI 解卦</button><button id="aiToNote" type="button" hidden>填入論斷</button></div>
+<div id="aiSt"></div>
+<div id="aiOut"></div>
+<div class="ask" id="aiAsk" hidden><label for="aiQ" style="position:absolute;left:-9999px">追問</label><input type="text" id="aiQ" placeholder="追問，例如：應期大概何時？"><button id="aiSend" type="button">送出</button></div>
+</section>
+
+<style>
 .hist{list-style:none;margin:8px 0 0;padding:0}
 .hist li{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
 .hist li div{flex:1;font-size:14px}
@@ -507,14 +524,14 @@ function tossOne(){
 $('lines').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;vals[+t.dataset.i]=+t.dataset.v;render()});
 $('toss1').addEventListener('click',()=>{tossOne();render()});
 $('toss6').addEventListener('click',()=>{if(!vals.includes(0)){vals=[0,0,0,0,0,0]}const log=[];while(tossOne())log.push($('coins').textContent);$('coins').textContent='已擲完六爻';render()});
-$('clr').addEventListener('click',()=>{vals=[0,0,0,0,0,0];$('coins').textContent='';render()});
+$('clr').addEventListener('click',()=>{vals=[0,0,0,0,0,0];aiMsgs=[];drawAI();$('coins').textContent='';render()});
 $('now').addEventListener('click',setNow);
 $('cat').innerHTML=CATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
 function catUI(){$('gWrap').hidden=$('cat').value!=='marriage';$('cWrap').hidden=$('cat').value!=='custom'}
 for(const id of['cat','gen','cq'])$(id).addEventListener('change',()=>{catUI();render()});
 $('dt').addEventListener('input',render);$('zi').addEventListener('change',render);
 
-function text(){
+function text(noNote){
   if(!last)return'';
   const {r,gz}=last;
   const L=[`【六爻排盤】${$('nm').value?'姓名：'+$('nm').value+'　':''}${$('q').value?'問事：'+$('q').value:''}`,
@@ -527,7 +544,7 @@ function text(){
   A.lines.forEach(([a,b])=>L.push(a+'：'+b));A.hints.forEach(x=>L.push('・'+x));
   L.push('',`【神煞】${r.SS.map(([n,b])=>n+b).join('　')}　卦身${r.guaShen}`);
   L.push('','【經文】'+last.J.rule);last.J.items.forEach(([a,b])=>L.push(a+'：'+b));
-  if($('note').value.trim())L.push('','論斷：'+$('note').value.trim());
+  if(!noNote&&$('note').value.trim())L.push('','論斷：'+$('note').value.trim());
   return L.join('\n');
 }
 function say(s){$('msg').textContent=s;setTimeout(()=>{$('msg').textContent=''},2500)}
@@ -545,20 +562,89 @@ function drawHist(){
 }
 $('save').addEventListener('click',()=>{
   if(!last){say('請先排好卦');return}
-  const a=load();a.unshift({nm:$('nm').value,q:$('q').value,dt:$('dt').value,zi:$('zi').checked,cat:$('cat').value,gen:$('gen').value,cq:$('cq').value,vals:[...vals],note:$('note').value,full:last.r.ben.full+(last.r.bian?'之'+last.r.bian.full:''),at:Date.now()});
+  const a=load();a.unshift({nm:$('nm').value,q:$('q').value,dt:$('dt').value,zi:$('zi').checked,ai:aiMsgs,cat:$('cat').value,gen:$('gen').value,cq:$('cq').value,vals:[...vals],note:$('note').value,full:last.r.ben.full+(last.r.bian?'之'+last.r.bian.full:''),at:Date.now()});
   say(store(a.slice(0,200))?'已儲存':'此瀏覽器無法儲存');drawHist();
 });
 $('hist').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;const a=load();
-  if(t.dataset.o!==undefined){const x=a[+t.dataset.o];$('nm').value=x.nm;$('q').value=x.q;$('dt').value=x.dt;$('zi').checked=x.zi;$('note').value=x.note;$('cat').value=x.cat||'self';$('gen').value=x.gen||'m';$('cq').value=x.cq||'妻財';catUI();vals=[...x.vals];render();scrollTo({top:0,behavior:'smooth'})}
+  if(t.dataset.o!==undefined){const x=a[+t.dataset.o];$('nm').value=x.nm;$('q').value=x.q;$('dt').value=x.dt;$('zi').checked=x.zi;$('note').value=x.note;$('cat').value=x.cat||'self';$('gen').value=x.gen||'m';$('cq').value=x.cq||'妻財';catUI();aiMsgs=x.ai||[];drawAI();vals=[...x.vals];render();scrollTo({top:0,behavior:'smooth'})}
   else{a.splice(+t.dataset.d,1);store(a);drawHist()}
+});
+/* ===== AI 解卦 ===== */
+const AI_URL='https://arcar.kftseng2oo1.workers.dev/v1/messages';
+const AI_SYS=`你是精通《增刪卜易》《卜筮正宗》的六爻（納甲筮法）斷卦師。使用者會給你已經排好的卦盤（干支、旬空、六神、六親、世應、伏神、動變、每爻旺衰、用神分析、神煞、卦辭爻辭）。
+規則：
+1. 卦盤資料已正確排定，直接以它為準，不要重新起卦或改動干支、六親。
+2. 以用神為核心，依月建日辰定旺衰，看動爻生剋、回頭生剋、進退、空破墓絕、世應關係，再參酌神煞與經文。
+3. 若你認為用神取法應不同，可以說明理由後補充。
+4. 用台灣繁體中文，語氣平實具體，不要誇大或恐嚇。
+輸出格式（Markdown，用 ## 標題）：
+## 結論（兩三句直接回答所問）
+## 用神與旺衰
+## 動變與生剋
+## 世應
+## 應期推測（說明依據的地支或日期類型）
+## 建議
+最後一行加註：僅供參考。`;
+let aiMsgs=[];
+function md(t){
+  const e=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+  let h='',ul=false;
+  for(const ln of e.split('\n')){
+    const m=/^\s*[-*・]\s+(.*)/.exec(ln);
+    if(m){if(!ul){h+='<ul>';ul=true}h+=`<li>${m[1]}</li>`;continue}
+    if(ul){h+='</ul>';ul=false}
+    const hd=/^#{1,4}\s*(.*)/.exec(ln);
+    if(hd)h+=`<h5>${hd[1]}</h5>`;else if(ln.trim())h+=`<p>${ln}</p>`;
+  }
+  return h+(ul?'</ul>':'');
+}
+function drawAI(){
+  let h='';
+  aiMsgs.forEach((m,i)=>{if(m.role==='assistant')h+=md(m.content);else if(i>0)h+=`<p class="qa">問：${esc(m.content)}</p>`});
+  $('aiOut').innerHTML=h;
+  const has=aiMsgs.some(m=>m.role==='assistant');
+  $('aiToNote').hidden=!has;$('aiAsk').hidden=!has;
+}
+async function callAI(){
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);
+  let dots=0;const iv=setInterval(()=>{$('aiSt').textContent='AI 斷卦中'+'.'.repeat(dots++%4)},400);
+  $('aiGo').disabled=$('aiSend').disabled=true;
+  try{
+    const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:ac.signal,
+      body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:2500,system:AI_SYS,messages:aiMsgs})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error?.message||j.error||('HTTP '+r.status));
+    const t=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n').trim();
+    if(!t)throw new Error('AI 沒有回傳內容');
+    aiMsgs.push({role:'assistant',content:t});$('aiSt').textContent='';drawAI();
+  }catch(e){
+    aiMsgs.pop();
+    const off=/kftseng2oo1\.github\.io|localhost|127\.0\.0\.1/.test(location.host);
+    $('aiSt').textContent=e.name==='AbortError'?'連線逾時，請再試一次。':
+      (!off?'AI 解卦需要在 kftseng2oo1.github.io/sixyao 開啟才能連線。':'AI 解卦失敗：'+e.message);
+  }finally{clearInterval(iv);clearTimeout(tm);$('aiGo').disabled=$('aiSend').disabled=false}
+}
+$('aiGo').addEventListener('click',()=>{
+  if(!last){$('aiSt').textContent='請先排好卦。';return}
+  const q=$('q').value.trim();
+  aiMsgs=[{role:'user',content:`問事：${q||'（未填，請依問事類別判讀）'}\n\n${text(true)}\n\n請依上述卦盤斷卦。`}];
+  $('aiOut').innerHTML='';callAI();
+});
+function ask(){const q=$('aiQ').value.trim();if(!q||!aiMsgs.length)return;aiMsgs.push({role:'user',content:q});$('aiQ').value='';drawAI();callAI()}
+$('aiSend').addEventListener('click',ask);
+$('aiQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ask()}});
+$('aiToNote').addEventListener('click',()=>{
+  const t=aiMsgs.filter(m=>m.role==='assistant').map(m=>m.content).join('\n\n');
+  $('note').value=($('note').value.trim()?$('note').value.trim()+'\n\n':'')+'【AI 解卦】\n'+t;say('已填入論斷');
+  $('note').scrollIntoView({behavior:'smooth',block:'center'});
 });
 /* 熱更新保存 */
 const hot=self.claude?.hot;
-hot?.snapshot(()=>({vals,dt:$('dt').value,nm:$('nm').value,q:$('q').value,note:$('note').value,zi:$('zi').checked,cat:$('cat').value,gen:$('gen').value,cq:$('cq').value}));
+hot?.snapshot(()=>({vals,dt:$('dt').value,nm:$('nm').value,q:$('q').value,note:$('note').value,zi:$('zi').checked,cat:$('cat').value,gen:$('gen').value,cq:$('cq').value,ai:aiMsgs}));
 function boot(d){
   d=d||{};
-  if(d.dt){$('dt').value=d.dt;$('nm').value=d.nm||'';$('q').value=d.q||'';$('note').value=d.note||'';$('zi').checked=d.zi!==false;if(d.cat){$('cat').value=d.cat;$('gen').value=d.gen||'m';$('cq').value=d.cq||'妻財'}catUI();vals=d.vals||vals;render()}else setNow();
+  if(d.dt){$('dt').value=d.dt;$('nm').value=d.nm||'';$('q').value=d.q||'';$('note').value=d.note||'';$('zi').checked=d.zi!==false;if(d.cat){$('cat').value=d.cat;$('gen').value=d.gen||'m';$('cq').value=d.cq||'妻財'}catUI();if(d.ai){aiMsgs=d.ai;drawAI()}vals=d.vals||vals;render()}else setNow();
   drawHist();
 }
 hot?.ready?hot.ready(boot):boot(hot?.data);
