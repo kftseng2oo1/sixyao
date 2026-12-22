@@ -1,5 +1,5 @@
 // 六爻排盤 Service Worker：改版時把 VERSION 加一
-const VERSION = 'sixyao-v11';
+const VERSION = 'sixyao-v12';
 const ASSETS = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', e => {
