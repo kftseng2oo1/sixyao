@@ -139,7 +139,7 @@ input[type=number]{width:100%;font-size:16px;min-height:44px;padding:8px 10px;bo
 <div><label for="n3">第三組（動爻）</label><input type="number" id="n3" inputmode="numeric" min="1" placeholder="例：5"></div>
 </div>
 <div class="calc" id="nCalc">輸入三組數字後起卦。</div>
-<p class="tip">第一組 ÷8 取下卦，第二組 ÷8 取上卦，第三組 ÷6 取動爻（餘 0 當 8 或 6）。</p>
+<p class="tip">每組先把各位數字相加（如 127 → 1＋2＋7＝10），第一組和 ÷8 取下卦，第二組和 ÷8 取上卦，第三組和 ÷6 取動爻（餘 0 當 8 或 6）。</p>
 <div class="row"><button id="nGo" class="pri" type="button">報數起卦</button></div>
 </div>
 
@@ -830,14 +830,17 @@ function timeCalc(){
 }
 $('tGo').addEventListener('click',()=>{const t=timeInfo();if(!t)return;timeCalc();setHex(XT[t.lo],XT[t.up],[t.mv-1])});
 function numInfo(){
-  const a=parseInt($('n1').value,10),b=parseInt($('n2').value,10),c=parseInt($('n3').value,10);
-  if(!(a>0&&b>0&&c>0))return null;
-  return {a,b,c,lo:mod(a,8),up:mod(b,8),mv:mod(c,6)};
+  const v=['n1','n2','n3'].map(id=>$(id).value.replace(/\D/g,''));
+  if(v.some(x=>!x||!/[1-9]/.test(x)))return null;
+  const ds=x=>[...x].reduce((s,d)=>s+ +d,0); // 各位數字相加
+  const [a,b,c]=v.map(ds);
+  return {v,a,b,c,lo:mod(a,8),up:mod(b,8),mv:mod(c,6)};
 }
 function numCalc(){
   const t=numInfo();if(!t){$('nCalc').textContent='輸入三組數字後起卦。';return}
-  $('nCalc').innerHTML=`下卦：${t.a}÷8 餘 ${t.lo} → <b>${TRI[XT[t.lo]].n}</b><br>上卦：${t.b}÷8 餘 ${t.up} → <b>${TRI[XT[t.up]].n}</b><br>
-  動爻：${t.c}÷6 餘 ${t.mv} → <b>${POS[t.mv-1]}</b>`;
+  const sum=x=>x.length>1?[...x].join('＋')+'＝':'';
+  $('nCalc').innerHTML=`下卦：${sum(t.v[0])}${t.a}，÷8 餘 ${t.lo} → <b>${TRI[XT[t.lo]].n}</b><br>上卦：${sum(t.v[1])}${t.b}，÷8 餘 ${t.up} → <b>${TRI[XT[t.up]].n}</b><br>
+  動爻：${sum(t.v[2])}${t.c}，÷6 餘 ${t.mv} → <b>${POS[t.mv-1]}</b>`;
 }
 for(const id of['n1','n2','n3'])$(id).addEventListener('input',numCalc);
 $('nGo').addEventListener('click',()=>{const t=numInfo();if(!t){numCalc();return}numCalc();setHex(XT[t.lo],XT[t.up],[t.mv-1])});
