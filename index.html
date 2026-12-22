@@ -133,12 +133,13 @@ input[type=number]{width:100%;font-size:16px;min-height:44px;padding:8px 10px;bo
 </div>
 
 <div class="pane" id="p-num" hidden>
-<div class="nums">
-<div><label for="n1">第一個數（上卦）</label><input type="number" id="n1" inputmode="numeric" min="1" placeholder="例：38"></div>
-<div><label for="n2">第二個數（下卦）</label><input type="number" id="n2" inputmode="numeric" min="1" placeholder="例：127"></div>
+<div class="nums" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+<div><label for="n1">第一組（下卦）</label><input type="number" id="n1" inputmode="numeric" min="1" placeholder="例：127"></div>
+<div><label for="n2">第二組（上卦）</label><input type="number" id="n2" inputmode="numeric" min="1" placeholder="例：38"></div>
+<div><label for="n3">第三組（動爻）</label><input type="number" id="n3" inputmode="numeric" min="1" placeholder="例：5"></div>
 </div>
-<div class="row"><label class="chk"><input type="checkbox" id="nHour" checked>動爻加上時支數</label></div>
-<div class="calc" id="nCalc">輸入兩個數字後起卦。</div>
+<div class="calc" id="nCalc">輸入三組數字後起卦。</div>
+<p class="tip">第一組 ÷8 取下卦，第二組 ÷8 取上卦，第三組 ÷6 取動爻（餘 0 當 8 或 6）。</p>
 <div class="row"><button id="nGo" class="pri" type="button">報數起卦</button></div>
 </div>
 
@@ -829,16 +830,16 @@ function timeCalc(){
 }
 $('tGo').addEventListener('click',()=>{const t=timeInfo();if(!t)return;timeCalc();setHex(XT[t.lo],XT[t.up],[t.mv-1])});
 function numInfo(){
-  const a=parseInt($('n1').value,10),b=parseInt($('n2').value,10);if(!(a>0&&b>0))return null;
-  const gz=getGZ(),hz=gz?ZHI.indexOf(gz.hour[1])+1:0,add=$('nHour').checked?hz:0;
-  return {a,b,hz,add,up:mod(a,8),lo:mod(b,8),mv:mod(a+b+add,6)};
+  const a=parseInt($('n1').value,10),b=parseInt($('n2').value,10),c=parseInt($('n3').value,10);
+  if(!(a>0&&b>0&&c>0))return null;
+  return {a,b,c,lo:mod(a,8),up:mod(b,8),mv:mod(c,6)};
 }
 function numCalc(){
-  const t=numInfo();if(!t){$('nCalc').textContent='輸入兩個數字後起卦。';return}
-  $('nCalc').innerHTML=`上卦：${t.a}÷8 餘 ${t.up} → <b>${TRI[XT[t.up]].n}</b>　下卦：${t.b}÷8 餘 ${t.lo} → <b>${TRI[XT[t.lo]].n}</b><br>
-  動爻：${t.a}＋${t.b}${t.add?'＋時'+t.add:''}＝${t.a+t.b+t.add}，÷6 餘 ${t.mv} → <b>${POS[t.mv-1]}</b>`;
+  const t=numInfo();if(!t){$('nCalc').textContent='輸入三組數字後起卦。';return}
+  $('nCalc').innerHTML=`下卦：${t.a}÷8 餘 ${t.lo} → <b>${TRI[XT[t.lo]].n}</b><br>上卦：${t.b}÷8 餘 ${t.up} → <b>${TRI[XT[t.up]].n}</b><br>
+  動爻：${t.c}÷6 餘 ${t.mv} → <b>${POS[t.mv-1]}</b>`;
 }
-for(const id of['n1','n2','nHour'])$(id).addEventListener('input',numCalc);
+for(const id of['n1','n2','n3'])$(id).addEventListener('input',numCalc);
 $('nGo').addEventListener('click',()=>{const t=numInfo();if(!t){numCalc();return}numCalc();setHex(XT[t.lo],XT[t.up],[t.mv-1])});
 (function(){
   let h='';
